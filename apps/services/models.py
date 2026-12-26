@@ -5,6 +5,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from apps.businesses.models import Business
+from apps.images.validators import validate_reference
 
 
 class Service(models.Model):
@@ -18,6 +19,7 @@ class Service(models.Model):
         "imagen",
         max_length=500,
         blank=True,
+        validators=[validate_reference],
         help_text="Imagen guardada o dirección web.",
     )
     duration = models.PositiveIntegerField("duración (minutos)")

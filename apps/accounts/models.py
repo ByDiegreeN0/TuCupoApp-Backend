@@ -9,6 +9,8 @@ from django.db import models
 from django.db.models.functions import Lower
 from django.utils import timezone
 
+from apps.images.validators import validate_reference
+
 ADMIN, CLIENT = "ADMIN", "CLIENT"
 
 
@@ -73,6 +75,7 @@ class User(AbstractBaseUser, PermissionsMixin):
         "foto",
         max_length=500,
         blank=True,
+        validators=[validate_reference],
         help_text="Imagen guardada o dirección web.",
     )
     birth_date = models.DateField("fecha de nacimiento", null=True, blank=True)

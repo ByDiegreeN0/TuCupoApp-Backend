@@ -17,6 +17,8 @@ from apps.services.models import Service
 from tests.conftest import PASSWORD
 from tests.helpers import assert_error, bogota
 
+NOT_IMAGES = ["no es una imagen", "javascript:alert(1)", "images/../settings.py", "/foto.jpg"]
+IMAGES = ["", f"images/{'ab' * 16}.png", "https://cdn.ejemplo.com/foto.jpg"]
 
 
 @pytest.fixture
@@ -260,6 +262,14 @@ class TestAccounts:
         assert "phone" in errors(self.change(panel, client_user, phone="123"))
         assert "email" in errors(self.change(panel, client_user, email="ADMIN@demo.co"))
 
+    def test_the_photo_is_an_image_the_app_can_show(self, panel, client_user):
+        for photo in NOT_IMAGES:
+            assert "photo" in errors(self.change(panel, client_user, photo=photo))
+        for photo in IMAGES:
+            assert self.change(panel, client_user, photo=photo).status_code == 302
+            client_user.refresh_from_db()
+            assert client_user.photo == photo
+
     def test_one_is_created(self, panel, api, business):
         role = Role.objects.get(code="ADMIN")
         data = {
@@ -320,6 +330,14 @@ class TestServices:
             **changes,
         }
         return panel.post(f"/admin/services/service/{service.pk}/change/", data)
+
+    def test_the_image_is_one_the_app_can_show(self, panel, service):
+        for image in NOT_IMAGES:
+            assert "image" in errors(self.change(panel, service, image=image))
+        for image in IMAGES:
+            assert self.change(panel, service, image=image).status_code == 302
+            service.refresh_from_db()
+            assert service.image == image
 
     def test_the_image_is_uploaded_like_from_the_app(self, panel, service):
         content = BytesIO()
