@@ -66,6 +66,17 @@ def test_an_unexpected_error_hides_the_details(client_user, sign_in, monkeypatch
     assert "secret detail" in caplog.text
 
 
+def test_an_unexpected_error_takes_one_line_whatever_the_path(api, monkeypatch, caplog):
+    def fail(*args, **kwargs):
+        raise RuntimeError
+
+    monkeypatch.setattr("apps.businesses.views.find_business", fail)
+    assert_error(api.get("/v1/businesses/A%0AFORGED%1B"), 500, "UNKNOWN")
+    messages = [record.getMessage() for record in caplog.records]
+    assert "Unexpected error in /v1/businesses/A%0AFORGED%1B" in messages
+    assert all(message.isprintable() for message in messages)
+
+
 def test_a_failure_outside_the_views_has_the_same_shape(settings):
     settings.MIDDLEWARE = ["tests.common.broken_middleware.broken"]
     response = Client(raise_request_exception=False).get("/v1/faq")

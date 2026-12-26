@@ -55,7 +55,12 @@ def cleanup():
 
 
 @pytest.fixture(scope="module")
-def gunicorn(cleanup, tmp_path_factory) -> int:
+def access_log(tmp_path_factory) -> Path:
+    return tmp_path_factory.mktemp("logs") / "access.log"
+
+
+@pytest.fixture(scope="module")
+def gunicorn(cleanup, tmp_path_factory, access_log) -> int:
     """One process with four threads: a few slow clients would be enough to stop it."""
     media = tmp_path_factory.mktemp("media")
     (media / "images").mkdir()
@@ -69,6 +74,7 @@ def gunicorn(cleanup, tmp_path_factory) -> int:
             "WEB_CONCURRENCY": "1",
             "WEB_THREADS": str(THREADS),
             "MEDIA_ROOT": str(media),
+            "GUNICORN_CMD_ARGS": f"--access-logfile {access_log}",
         },
     )
     cleanup.callback(stop, process)
@@ -161,6 +167,43 @@ def assert_failure(answer: tuple[int, dict], status: int, code: str) -> None:
     assert set(answer[1]) == {"error"}
     assert set(answer[1]["error"]) == {"code", "message"}
     assert answer[1]["error"]["code"] == code
+
+
+class TestLog:
+    """A path with an encoded line break cannot pass for another request."""
+
+    ENDING = "%0AGET%20/v1/clients%20200%2012B%203ms%0D%1B%5B31m%C3%B1%F0%9F%98%80"
+
+    def written(self, log: Path) -> list[str]:
+        """The line is written after answering."""
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline:
+            text = log.read_text() if log.exists() else ""
+            if "forged" in text and text.endswith("\n"):
+                lines = text.split("\n")
+                return lines[next(i for i, line in enumerate(lines) if "forged" in line) : -1]
+            time.sleep(0.05)
+        raise AssertionError("nothing was written")
+
+    def test_of_gunicorn(self, gunicorn, access_log):
+        path = f"/v1/forged{self.ENDING}"
+        assert request(gunicorn, "GET", f"{path}?search=secret")[0] == 404
+        lines = self.written(access_log)
+        assert len(lines) == 1
+        assert re.fullmatch(rf"GET {re.escape(path)} 404 \d+B \d+ms", lines[0])
+
+    def test_of_nginx(self, start_nginx, tmp_path):
+        log = tmp_path / "access.log"
+        port = start_nginx(free_port(), **{"/dev/stdout": str(log)})
+        # It only writes the path of what the client leaves half sent.
+        with socket.create_connection(("127.0.0.1", port), timeout=5) as client:
+            client.sendall(
+                f"POST /v1/forged{self.ENDING} HTTP/1.1\r\nHost: x\r\n".encode()
+                + b"Content-Length: 500\r\n\r\n{"
+            )
+        lines = self.written(log)
+        assert len(lines) == 1
+        assert lines[0].isprintable()
 
 
 class TestSlowClients:

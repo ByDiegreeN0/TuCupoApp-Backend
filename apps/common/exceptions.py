@@ -1,6 +1,7 @@
 """Turns any exception raised by a view into an answer with the shape of the contract."""
 
 import logging
+from urllib.parse import quote
 
 from django.core.exceptions import PermissionDenied, SuspiciousOperation
 from django.http import Http404
@@ -50,7 +51,8 @@ def to_api_error(exc: Exception) -> ApiError:
 def exception_handler(exc: Exception, context: dict) -> Response:
     error = to_api_error(exc)
     if error.code is ErrorCode.UNKNOWN:
-        path = context["request"].path
+        # Encoded, so a line break in it cannot pass for another entry of the log.
+        path = quote(context["request"].path)
         logger.error("Unexpected error in %s", path, exc_info=exc)
     set_rollback()
     return Response(error.body, status=error.status, headers=error.headers)
