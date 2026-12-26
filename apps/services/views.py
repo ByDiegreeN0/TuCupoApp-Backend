@@ -17,13 +17,14 @@ class ServicesView(ApiView):
     def get(self, request):
         wanted = request.query_params.get("includeInactive") == "true"
         found = selectors.list_services(
-            include_inactive=wanted and request.user.can("services.write")
+            request.user.business,
+            include_inactive=wanted and request.user.can("services.write"),
         )
         return Response(ServiceSerializer(found, many=True).data)
 
     @extend_schema(request=ServiceBody, responses={201: ServiceSerializer})
     def post(self, request):
-        service = services.create_service(**self.read_body(ServiceBody))
+        service = services.create_service(request.user.business, **self.read_body(ServiceBody))
         return Response(ServiceSerializer(service).data, status=status.HTTP_201_CREATED)
 
 
@@ -40,10 +41,11 @@ class ServiceView(ApiView):
 
     @extend_schema(request=ServiceBody, responses=ServiceSerializer)
     def put(self, request, id):
-        selectors.get_service(id)
-        service = services.replace_service(id, **self.read_body(ServiceBody))
+        business = request.user.business
+        selectors.get_service(business, id)
+        service = services.replace_service(business, id, **self.read_body(ServiceBody))
         return Response(ServiceSerializer(service).data)
 
     @extend_schema(responses=RemovalSerializer)
     def delete(self, request, id):
-        return Response({"result": services.remove_service(id).value})
+        return Response({"result": services.remove_service(request.user.business, id).value})

@@ -4,13 +4,21 @@ from django.db import models
 from django.db.models import Q
 from django.utils import timezone
 
+from apps.businesses.models import Business
+
 
 class Service(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    business = models.ForeignKey(
+        Business, on_delete=models.PROTECT, related_name="services", verbose_name="negocio"
+    )
     name = models.CharField("nombre", max_length=60)
     description = models.CharField("descripción", max_length=200, blank=True)
     image = models.CharField(
-        "imagen", max_length=500, blank=True, help_text="Imagen guardada o dirección web."
+        "imagen",
+        max_length=500,
+        blank=True,
+        help_text="Imagen guardada o dirección web.",
     )
     duration = models.PositiveIntegerField("duración (minutos)")
     price = models.PositiveIntegerField("precio (COP)")
