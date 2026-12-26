@@ -10,8 +10,8 @@ from apps.accounts.forms import (
 )
 from apps.accounts.models import ADMIN, CLIENT, Role, User
 
-admin.site.site_header = "Barbería Central"
-admin.site.site_title = "Barbería Central"
+admin.site.site_header = "Citas"
+admin.site.site_title = "Citas"
 admin.site.index_title = "Administración"
 admin.site.login_form = LimitedSignInForm
 
@@ -25,8 +25,9 @@ class AccountAdmin(UserAdmin):
     add_form = AccountCreationForm
     change_password_form = AccountPasswordForm
 
-    list_display = ("name", "email", "phone", "is_active", "registered_at")
-    list_filter = ("roles", "is_active")
+    list_display = ("name", "email", "phone", "business", "is_active", "registered_at")
+    list_filter = ("business", "roles", "is_active")
+    list_select_related = ("business",)
     search_fields = ("name__unaccent", "email", "phone")
     ordering = ("name",)
     readonly_fields = ("registered_at",)
@@ -34,7 +35,7 @@ class AccountAdmin(UserAdmin):
     fieldsets = (
         (None, {"fields": ("email", "password", "name", "phone", "photo", "birth_date")}),
         ("Solo para el negocio", {"fields": ("notes", "registered_at")}),
-        ("Acceso", {"fields": ("roles", "is_active", "is_staff", "is_superuser")}),
+        ("Acceso", {"fields": ("business", "roles", "is_active", "is_staff", "is_superuser")}),
     )
     add_fieldsets = (
         (
@@ -45,6 +46,7 @@ class AccountAdmin(UserAdmin):
                     "email",
                     "name",
                     "phone",
+                    "business",
                     "roles",
                     "usable_password",
                     "password1",

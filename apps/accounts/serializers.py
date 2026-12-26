@@ -5,6 +5,7 @@ from django.core.exceptions import ValidationError
 from rest_framework import serializers
 
 from apps.accounts.fields import EmailField, NameField, PhoneField
+from apps.businesses.serializers import BusinessSerializer
 from apps.common.dates import today
 from apps.common.fields import DayField, InstantField, TextField
 from apps.common.pagination import PageQuery
@@ -21,6 +22,7 @@ class SignUpBody(serializers.Serializer):
     email = EmailField()
     phone = PhoneField()
     password = TextField(trim_whitespace=False, max_length=128)
+    businessCode = TextField(source="business_code", max_length=60)
 
     def validate_password(self, value):
         try:
@@ -57,9 +59,10 @@ class SessionUserSerializer(serializers.Serializer):
 
 
 class AccessSerializer(serializers.Serializer):
-    """Who the account is and what it may do. Receives a User."""
+    """Who the account is, where and what it may do. Receives a User."""
 
     user = SessionUserSerializer(source="*")
+    business = BusinessSerializer()
     roles = serializers.ListField(child=serializers.CharField(), source="role_codes")
     permissions = serializers.ListField(child=serializers.CharField(), source="permission_codes")
 

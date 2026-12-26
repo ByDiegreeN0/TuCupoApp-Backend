@@ -8,6 +8,7 @@ from psycopg.errors import UniqueViolation
 
 from apps.accounts.models import CLIENT, Role, SessionToken, User
 from apps.accounts.selectors import email_in_use, hash_token
+from apps.businesses.selectors import find_business
 from apps.common.errors import ApiError, ErrorCode
 from apps.common.rate_limit import count_attempt, forget_attempts
 
@@ -45,20 +46,26 @@ def sign_in(*, email: str, password: str, address: str) -> tuple[User, str]:
     count_sign_in(email, address)
     # It takes the same time whether the account exists or not.
     user = authenticate(username=email, password=password)
-    if user is None:
+    # Without a business there is nothing to see in the app: only in Django Admin.
+    if user is None or user.business is None:
         raise ApiError(ErrorCode.INVALID_CREDENTIALS)
     forget_sign_in(email, address)
     return user, open_session(user)
 
 
-def sign_up(*, name: str, email: str, phone: str, password: str, address: str) -> tuple[User, str]:
-    """Always creates a client."""
+def sign_up(
+    *, name: str, email: str, phone: str, password: str, business_code: str, address: str
+) -> tuple[User, str]:
+    """Always creates a client, in the business of the code."""
     count_attempt("sign-up-address", address, settings.SIGN_UP_MAX_PER_IP)
+    business = find_business(business_code)
     if email_in_use(email):
         raise ApiError(ErrorCode.EMAIL_IN_USE)
     try:
         with transaction.atomic():
-            user = User.objects.create_user(email, password, name=name, phone=phone)
+            user = User.objects.create_user(
+                email, password, name=name, phone=phone, business=business
+            )
             user.roles.add(Role.objects.get(code=CLIENT))
             return user, open_session(user)
     except IntegrityError as error:

@@ -49,7 +49,10 @@ class UserManager(BaseUserManager):
         return user
 
     def create_superuser(self, email: str, password: str | None = None, **fields) -> User:
-        """Used by "createsuperuser": enters both Django Admin and the app."""
+        """
+        Used by "createsuperuser": manages every business in Django Admin. To enter the
+        app too, choose a business for it there.
+        """
         fields = {"is_staff": True, "is_superuser": True, **fields}
         user = self.create_user(email, password, **fields)
         user.roles.add(Role.objects.get(code=ADMIN))
@@ -67,18 +70,32 @@ class User(AbstractBaseUser, PermissionsMixin):
     name = models.CharField("nombre", max_length=80)
     phone = models.CharField("teléfono", max_length=10)
     photo = models.CharField(
-        "foto", max_length=500, blank=True, help_text="Imagen guardada o dirección web."
+        "foto",
+        max_length=500,
+        blank=True,
+        help_text="Imagen guardada o dirección web.",
     )
     birth_date = models.DateField("fecha de nacimiento", null=True, blank=True)
     notes = models.TextField(
         "notas internas", blank=True, help_text="Solo las ve el negocio, nunca el cliente."
     )
     registered_at = models.DateTimeField("registro", default=timezone.now, editable=False)
+    business = models.ForeignKey(
+        "businesses.Business",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="accounts",
+        verbose_name="negocio",
+        help_text="Vacío solo en las cuentas que administran la plataforma: no entran a la app.",
+    )
     roles = models.ManyToManyField(Role, verbose_name="roles", blank=True, related_name="users")
     is_active = models.BooleanField(
         "activa", default=True, help_text="Desmárcala para impedir la entrada sin borrar datos."
     )
-    is_staff = models.BooleanField("entra a Django Admin", default=False)
+    is_staff = models.BooleanField(
+        "entra a Django Admin", default=False, help_text="Allí se ven todos los negocios."
+    )
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = ("name", "phone")

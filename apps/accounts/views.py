@@ -5,14 +5,7 @@ from rest_framework.response import Response
 from apps.accounts import selectors, serializers, services
 from apps.common.pagination import page_schema, paginate
 from apps.common.rate_limit import client_address
-from apps.common.views import ApiView
-
-
-class PublicView(ApiView):
-    """Without a session: an old token in the header is ignored."""
-
-    authentication_classes = ()
-    permission_classes = ()
+from apps.common.views import ApiView, PublicView
 
 
 def _session(user, token) -> dict:
@@ -74,7 +67,7 @@ class ClientsView(ApiView):
     )
     def get(self, request):
         query = self.read_query(serializers.ClientsQuery)
-        found = selectors.list_clients(query.get("search", ""))
+        found = selectors.list_clients(request.user.business, query.get("search", ""))
 
         def serialize(clients):
             return serializers.ClientSerializer(clients, many=True).data
@@ -87,4 +80,5 @@ class ClientView(ApiView):
 
     @extend_schema(responses=serializers.ClientDetailSerializer)
     def get(self, request, id):
-        return Response(serializers.ClientDetailSerializer(selectors.get_client(id)).data)
+        client = selectors.get_client(request.user.business, id)
+        return Response(serializers.ClientDetailSerializer(client).data)
