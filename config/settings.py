@@ -61,6 +61,7 @@ INSTALLED_APPS = [
     "apps.accounts",
     "apps.services",
     "apps.appointments",
+    "apps.faq",
     "apps.images",
 ]
 
