@@ -5,6 +5,7 @@ from django.db.models import Count, Q
 from django.db.models.functions import ExtractDay, ExtractHour, ExtractMonth
 
 from apps.appointments.models import Appointment, Status
+from apps.businesses.models import Business
 from apps.common.dates import BUSINESS_ZONE
 
 
@@ -22,11 +23,11 @@ POSITION = {
 STATUSES = ("completed", "pending", "canceled")
 
 
-def summarize(*, since: datetime, until: datetime, grouping: str) -> dict:
+def summarize(business: Business, *, since: datetime, until: datetime, grouping: str) -> dict:
     """Appointments by status, in total and by hour, day or month of Bogota."""
     counts = {name: Count("id", filter=Q(status=Status[name.upper()])) for name in STATUSES}
     series = list(
-        Appointment.objects.filter(start__gte=since, start__lt=until)
+        Appointment.objects.filter(business=business, start__gte=since, start__lt=until)
         .annotate(position=POSITION[Grouping(grouping)]("start", tzinfo=BUSINESS_ZONE))
         .values("position")
         .annotate(**counts)

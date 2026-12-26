@@ -11,5 +11,5 @@ class DashboardView(ApiView):
 
     @extend_schema(parameters=[DashboardQuery], responses=DashboardSerializer)
     def get(self, request):
-        summary = summarize(**self.read_query(DashboardQuery))
+        summary = summarize(request.user.business, **self.read_query(DashboardQuery))
         return Response(DashboardSerializer(summary).data)
