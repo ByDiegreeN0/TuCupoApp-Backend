@@ -10,10 +10,10 @@ from apps.appointments.models import (
     Action,
     Appointment,
     AppointmentChange,
-    BusinessHours,
     Status,
 )
 from apps.appointments.schedule import opening_of, overlaps
+from apps.businesses.models import Business
 from apps.common.dates import business_day
 from apps.common.demo.data import CANCELLATION_REASONS, DESCRIPTIONS
 from apps.services.models import Service
@@ -30,7 +30,7 @@ DEMO_UPCOMING = (3, 18)
 @dataclass
 class Agenda:
     now: datetime
-    hours: BusinessHours
+    business: Business
     services: list[Service]
     admin: User
     demo: User
@@ -54,9 +54,9 @@ class Agenda:
     def _times(self) -> Iterator[tuple[datetime, Service]]:
         """Free times taken at random, more often as the business grows."""
         today = business_day(self.now)
-        slot = timedelta(minutes=self.hours.slot_minutes)
+        slot = timedelta(minutes=self.business.slot_minutes)
         for offset in range(-DAYS_BACK, DAYS_AHEAD + 1):
-            opening = opening_of(today + timedelta(days=offset), self.hours)
+            opening = opening_of(today + timedelta(days=offset), self.business)
             if opening is None:
                 continue
             # Distant days are still filling up.
@@ -69,7 +69,7 @@ class Agenda:
                 fits = end <= closes_at and not overlaps(start, end, self.taken)
                 if fits and self.random.random() < occupancy:
                     yield start, service
-                    start += slot * -(-service.duration // self.hours.slot_minutes)
+                    start += slot * -(-service.duration // self.business.slot_minutes)
                 else:
                     start += slot
 
@@ -85,6 +85,7 @@ class Agenda:
             status = Status.COMPLETED if has_ended else Status.PENDING
         booked_before = timedelta(days=self.random.randint(1, 9))
         return Appointment(
+            business=self.business,
             client=client,
             service=service,
             start=start,

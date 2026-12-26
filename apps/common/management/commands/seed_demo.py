@@ -13,7 +13,7 @@ from django.utils import timezone
 
 from apps.accounts.models import ADMIN, CLIENT, Role, User
 from apps.appointments.models import Appointment, AppointmentChange, Status
-from apps.appointments.selectors import get_business_hours
+from apps.businesses.models import Business
 from apps.common.demo import data
 from apps.common.demo.agenda import Agenda
 from apps.faq.models import FaqItem
@@ -34,42 +34,58 @@ class Command(BaseCommand):
         self.now = timezone.now()
         self.random = Random(11)  # noqa: S311 - Sample data, not secrets.
 
-        admin = self.account(data.ADMIN, ADMIN, is_staff=True, is_superuser=True)
-        demo, *others = self.clients()
-        services = self.services()
-        self.faq()
-        created = self.appointments(admin, demo, others, services)
+        for sample in data.SAMPLES:
+            self.business = self.find_or_create_business(sample)
+            # Only the first one manages the platform too, in Django Admin.
+            manages = sample is data.BARBERSHOP
+            admin = self.account(sample.admin, ADMIN, is_staff=manages, is_superuser=manages)
+            demo, *others = self.clients(sample)
+            services = self.services(sample)
+            self.faq(sample)
+            created = self.appointments(admin, demo, others, services)
 
-        if options["verbosity"] > 0:
-            self.stdout.write(self.style.SUCCESS("Datos de ejemplo listos."))
-            self.stdout.write(
-                f"Clientes: {len(others) + 1}. Servicios: {len(services)}. Citas nuevas: {created}."
-            )
-            for account in (data.ADMIN, data.DEMO_CLIENT):
-                self.stdout.write(f"  {account['email']} / {account['password']}")
+            if options["verbosity"] > 0:
+                self.stdout.write(self.style.SUCCESS(f"{self.business} ({self.business.code})"))
+                self.stdout.write(
+                    f"  Clientes: {len(others) + 1}. Servicios: {len(services)}. "
+                    f"Citas nuevas: {created}."
+                )
+                for account in (sample.admin, sample.client):
+                    self.stdout.write(f"  {account['email']} / {account['password']}")
+
+    def find_or_create_business(self, sample: data.Sample) -> Business:
+        """The one of its administrator, even if the code was changed while trying the app."""
+        admin = User.objects.filter(email=sample.admin["email"]).select_related("business").first()
+        if admin and admin.business:
+            return admin.business
+        business, _ = Business.objects.get_or_create(
+            code=sample.business["code"], defaults=sample.business
+        )
+        return business
 
     def account(self, person: dict, role: str, **extra) -> User:
         """An account that already exists is left as it is."""
         fields = {key: value for key, value in person.items() if key != "email"}
         fields["password"] = make_password(fields["password"])
         user, created = User.objects.get_or_create(
-            email=person["email"], defaults={**fields, **extra}
+            email=person["email"], defaults={**fields, "business": self.business, **extra}
         )
         if created:
             user.roles.add(Role.objects.get(code=role))
         return user
 
-    def clients(self) -> list[User]:
-        demo = self.account(data.DEMO_CLIENT, CLIENT, **self.client_details())
+    def clients(self, sample: data.Sample) -> list[User]:
+        demo = self.account(sample.client, CLIENT, **self.client_details())
         role = Role.objects.get(code=CLIENT)
         # Calculated once: it is slow on purpose.
-        password = make_password(data.DEMO_CLIENT["password"])
+        password = make_password(sample.client["password"])
         clients = [demo]
-        for name in data.OTHER_CLIENTS:
+        for name in sample.others:
             plain = unicodedata.normalize("NFD", name).encode("ascii", "ignore").decode()
             user, created = User.objects.get_or_create(
                 email=f"{plain.lower().replace(' ', '.')}@correo.co",
                 defaults={
+                    "business": self.business,
                     "name": name,
                     "password": password,
                     "phone": f"30{self.random.randint(10**7, 10**8 - 1)}",
@@ -92,14 +108,16 @@ class Command(BaseCommand):
             "registered_at": self.now - timedelta(days=self.random.randint(370, 700)),
         }
 
-    def services(self) -> list[Service]:
+    def services(self, sample: data.Sample) -> list[Service]:
         services = []
-        for position, item in enumerate(data.SERVICES):
-            image = self.image(item["image"])
+        for position, item in enumerate(sample.services):
+            image = self.image(item["image"]) if "image" in item else ""
             # The list shows the newest first: the first one here is the newest.
             created_at = self.now - timedelta(minutes=position)
             service, _ = Service.objects.get_or_create(
-                name=item["name"], defaults={**item, "image": image, "created_at": created_at}
+                business=self.business,
+                name=item["name"],
+                defaults={**item, "image": image, "created_at": created_at},
             )
             services.append(service)
         return services
@@ -114,10 +132,12 @@ class Command(BaseCommand):
                 store_image(file, size=path.stat().st_size, name=name)
         return reference
 
-    def faq(self) -> None:
-        for position, (question, answer) in enumerate(data.FAQ, start=1):
+    def faq(self, sample: data.Sample) -> None:
+        for position, (question, answer) in enumerate(sample.faq, start=1):
             FaqItem.objects.get_or_create(
-                question=question, defaults={"answer": answer, "position": position}
+                business=self.business,
+                question=question,
+                defaults={"answer": answer, "position": position},
             )
 
     def appointments(
@@ -125,10 +145,10 @@ class Command(BaseCommand):
     ) -> int:
         if Appointment.objects.filter(client__in=[demo, *others]).exists():
             return 0
-        booked = Appointment.objects.exclude(status=Status.CANCELED)
+        booked = Appointment.objects.filter(business=self.business).exclude(status=Status.CANCELED)
         agenda = Agenda(
             now=self.now,
-            hours=get_business_hours(),
+            business=self.business,
             services=services,
             admin=admin,
             demo=demo,

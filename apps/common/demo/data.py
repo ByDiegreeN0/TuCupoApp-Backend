@@ -1,4 +1,20 @@
-"""Sample people, services and questions. In Spanish, because people read them."""
+"""Two sample businesses with their people. In Spanish, because people read them."""
+
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Sample:
+    """A business and everything needed to try the app in it."""
+
+    business: dict
+    admin: dict
+    client: dict
+    # They share the password of the client above.
+    others: tuple[str, ...]
+    services: tuple[dict, ...]
+    faq: tuple[tuple[str, str], ...]
+
 
 ADMIN = {
     "name": "Carolina Duarte",
@@ -6,14 +22,13 @@ ADMIN = {
     "password": "Admin123",
     "phone": "3105550101",
 }
-DEMO_CLIENT = {
+CLIENT = {
     "name": "Andrés Molina",
     "email": "cliente@demo.co",
     "password": "Cliente123",
     "phone": "3066311418",
 }
 
-# They share the password of the demo client.
 OTHER_CLIENTS = (
     "Laura Gómez",
     "Santiago Peña",
@@ -96,9 +111,6 @@ SERVICES = (
     },
 )
 
-DESCRIPTIONS = ("", "", "", "Degradado bajo.", "Es para un evento.", "Vengo con mi hijo.")
-CANCELLATION_REASONS = ("Me salió un viaje", "No alcanzo a llegar", "")
-
 FAQ = (
     (
         "¿Cómo agendo una cita?",
@@ -130,3 +142,77 @@ FAQ = (
         'Claro. Elige "Corte infantil", que incluye silla especial para menores de 10 años.',
     ),
 )
+
+SPA_SERVICES = (
+    {
+        "name": "Masaje relajante",
+        "description": "Cuerpo completo, con aceites tibios.",
+        "duration": 60,
+        "price": 110000,
+    },
+    {
+        "name": "Limpieza facial",
+        "description": "Limpieza profunda, mascarilla e hidratación.",
+        "duration": 60,
+        "price": 85000,
+    },
+    {
+        "name": "Manicure",
+        "description": "Limado, cutícula y esmalte tradicional.",
+        "duration": 45,
+        "price": 30000,
+    },
+    {
+        "name": "Pedicure",
+        "description": "Exfoliación, hidratación y esmalte tradicional.",
+        "duration": 60,
+        "price": 42000,
+    },
+)
+SPA_FAQ = (
+    (
+        "¿Con cuánto tiempo debo llegar?",
+        "Diez minutos antes, para que empieces con calma.",
+    ),
+    ("¿Puedo cancelar mi cita?", "Sí, desde el detalle de la cita, mientras esté pendiente."),
+    ("¿Cómo pago?", "En el spa, al terminar: efectivo, tarjeta o transferencia."),
+)
+
+BARBERSHOP = Sample(
+    # The same one that receives what existed before there were several businesses.
+    business={
+        "code": "BARBERIA-CENTRAL",
+        "name": "Barbería Central",
+        "tagline": "Tu corte, a la hora que elijas",
+        "mode": "DARK",
+        "primary": "#d9202b",
+    },
+    admin=ADMIN,
+    client=CLIENT,
+    others=OTHER_CLIENTS,
+    services=SERVICES,
+    faq=FAQ,
+)
+SPA = Sample(
+    business={
+        "code": "SPA-ROSA",
+        "name": "Spa Rosa",
+        "tagline": "Un rato para ti",
+        "mode": "LIGHT",
+        "primary": "#db2777",
+    },
+    admin={**ADMIN, "name": "Marcela Ríos", "email": "admin.spa@demo.co", "phone": "3105550202"},
+    client={
+        **CLIENT,
+        "name": "Lucía Herrera",
+        "email": "cliente.spa@demo.co",
+        "phone": "3066311419",
+    },
+    others=("Ana Lozano", "Beatriz Salas", "Carlos Mina", "Diana Prieto", "Elena Vargas"),
+    services=SPA_SERVICES,
+    faq=SPA_FAQ,
+)
+SAMPLES = (BARBERSHOP, SPA)
+
+DESCRIPTIONS = ("", "", "", "Degradado bajo.", "Es para un evento.", "Vengo con mi hijo.")
+CANCELLATION_REASONS = ("Me salió un viaje", "No alcanzo a llegar", "")
