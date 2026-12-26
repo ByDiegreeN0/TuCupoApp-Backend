@@ -58,7 +58,7 @@ class TestEdit:
         ).json()
         assert body["description"] == "Es para un evento."
         assert body["history"][-1]["detail"] == (
-            "Nuevo servicio. Nueva fecha: vie 8 ene, 8:00 a. m.. Nueva descripción"
+            "Nuevo servicio. Nueva fecha: vie 8 ene, 8:00 a. m. Nuevo comentario"
         )
 
     def test_without_changes_nothing_is_recorded(self, edit, appointment, service, clock):

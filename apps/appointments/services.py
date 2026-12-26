@@ -141,7 +141,7 @@ def edit_appointment(
             details.append(f"Nueva fecha: {format_short_date(start)}")
         if description is not None and description != appointment.description:
             appointment.description = description
-            details.append("Nueva descripción")
+            details.append("Nuevo comentario")
 
         if details:
             appointment.end = appointment.start + timedelta(minutes=appointment.duration)
@@ -156,7 +156,9 @@ def edit_appointment(
                 )
             appointment.updated_at = now
             appointment.save()
-            _record(appointment, Action.EDITED, author, now, ". ".join(details))
+            # The hour already ends in a period: "4:00 p. m.".
+            detail = ". ".join(details).replace("..", ".")
+            _record(appointment, Action.EDITED, author, now, detail)
     return _answer(appointment)
 
 
