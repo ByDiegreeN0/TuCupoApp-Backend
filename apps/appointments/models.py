@@ -1,15 +1,15 @@
-"""The agenda: business hours, appointments and their history."""
+"""The agenda: appointments and their history. The hours are in the business."""
 
 import uuid
 
 from django.contrib.postgres.constraints import ExclusionConstraint
-from django.contrib.postgres.fields import ArrayField, DateTimeRangeField, RangeOperators
-from django.core.exceptions import ValidationError
+from django.contrib.postgres.fields import DateTimeRangeField, RangeOperators
 from django.db import models
 from django.db.models import F, Func, Q, Value
 from django.utils import timezone
 
 from apps.accounts.models import User
+from apps.businesses.models import Business
 from apps.services.models import Service
 
 
@@ -26,46 +26,6 @@ class Action(models.TextChoices):
     CANCELED = "CANCELED", "Cancelada"
 
 
-class BusinessHours(models.Model):
-    """A single row, created by a migration and edited in Django Admin."""
-
-    ONLY = 1
-
-    id = models.PositiveSmallIntegerField(primary_key=True, default=ONLY, editable=False)
-    # 0 = Sunday … 6 = Saturday, like the app. Not like Python.
-    days = ArrayField(models.PositiveSmallIntegerField(), verbose_name="días de atención")
-    opens_at = models.TimeField("abre")
-    closes_at = models.TimeField("cierra")
-    slot_minutes = models.PositiveSmallIntegerField(
-        "minutos entre horas", help_text="Cada cuánto se ofrece una hora de inicio."
-    )
-    max_booking_days = models.PositiveSmallIntegerField(
-        "días de anticipación",
-        default=90,
-        help_text="Hasta cuántos días después de hoy se puede agendar.",
-    )
-
-    class Meta:
-        verbose_name = "horario de atención"
-        verbose_name_plural = "horario de atención"
-        constraints = (
-            models.CheckConstraint(condition=Q(id=1), name="business_hours_single_row"),
-            models.CheckConstraint(
-                condition=Q(closes_at__gt=F("opens_at")), name="business_hours_in_order"
-            ),
-            models.CheckConstraint(
-                condition=Q(slot_minutes__gt=0), name="business_hours_slot_positive"
-            ),
-        )
-
-    def __str__(self):
-        return f"{self.opens_at:%H:%M} a {self.closes_at:%H:%M}"
-
-    def clean(self):
-        if self.opens_at and self.closes_at and self.closes_at <= self.opens_at:
-            raise ValidationError({"closes_at": "Debe ser después de la hora de apertura."})
-
-
 class TimeRange(Func):
     """[start, end): touching at one end is not overlapping."""
 
@@ -75,6 +35,14 @@ class TimeRange(Func):
 
 class Appointment(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    # The one of the client and of the service. Repeated here for the constraint.
+    business = models.ForeignKey(
+        Business,
+        on_delete=models.PROTECT,
+        related_name="appointments",
+        verbose_name="negocio",
+        db_index=False,  # Covered by the index with the start.
+    )
     client = models.ForeignKey(
         User,
         on_delete=models.PROTECT,
@@ -103,15 +71,18 @@ class Appointment(models.Model):
         verbose_name = "cita"
         ordering = ("-start",)
         indexes = (
-            models.Index(fields=["start"], name="appointment_start"),
+            models.Index(fields=["business", "start"], name="appointment_business_start"),
             models.Index(fields=["client", "start"], name="appointment_client_start"),
         )
         constraints = (
             models.CheckConstraint(condition=Q(end__gt=F("start")), name="appointment_in_order"),
-            # One agenda for the whole business, whoever the client is.
+            # One agenda for each business, whoever the client is.
             ExclusionConstraint(
                 name="appointment_no_overlap",
-                expressions=[(TimeRange("start", "end", Value("[)")), RangeOperators.OVERLAPS)],
+                expressions=[
+                    ("business", RangeOperators.EQUAL),
+                    (TimeRange("start", "end", Value("[)")), RangeOperators.OVERLAPS),
+                ],
                 condition=~Q(status=Status.CANCELED),
             ),
         )

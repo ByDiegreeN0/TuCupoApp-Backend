@@ -4,22 +4,18 @@ from django.db.models import Q, QuerySet
 from django.utils import timezone
 
 from apps.accounts.models import User
-from apps.appointments.models import Appointment, BusinessHours, Status
+from apps.appointments.models import Appointment, Status
 from apps.appointments.schedule import last_bookable_day, opening_of, overlaps, slots
+from apps.businesses.models import Business
 from apps.common.errors import ApiError, ErrorCode
 from apps.common.ids import parse_id
 from apps.services.selectors import check_active, get_service
 
 
-def get_business_hours() -> BusinessHours:
-    return BusinessHours.objects.get(pk=BusinessHours.ONLY)
-
-
 def appointments_of(user: User, permission_for_all: str) -> QuerySet[Appointment]:
-    """Everyone's with the permission; otherwise, only the user's own."""
-    if user.can(permission_for_all):
-        return Appointment.objects.all()
-    return Appointment.objects.filter(client=user)
+    """Those of its business with the permission; otherwise, only the user's own."""
+    appointments = Appointment.objects.filter(business=user.business)
+    return appointments if user.can(permission_for_all) else appointments.filter(client=user)
 
 
 def with_details(appointments: QuerySet[Appointment]) -> QuerySet[Appointment]:
@@ -66,21 +62,24 @@ def list_appointments(
     return found.order_by(f"{sign}start", f"{sign}created_at", "id")
 
 
-def _occupying(since: datetime, until: datetime, exclude_id=None) -> QuerySet[Appointment]:
+def _occupying(
+    business: Business, since: datetime, until: datetime, exclude_id=None
+) -> QuerySet[Appointment]:
     """Appointments that take time between two instants. Canceled ones free theirs."""
-    found = Appointment.objects.filter(start__lt=until, end__gt=since)
+    found = Appointment.objects.filter(business=business, start__lt=until, end__gt=since)
     return found.exclude(status=Status.CANCELED).exclude(id=exclude_id)
 
 
-def is_taken(start: datetime, end: datetime, *, exclude_id=None) -> bool:
-    return _occupying(start, end, exclude_id).exists()
+def is_taken(business: Business, start: datetime, end: datetime, *, exclude_id=None) -> bool:
+    return _occupying(business, start, end, exclude_id).exists()
 
 
 def free_times(
     user: User, *, day: date, service_id: str, exclude_appointment_id: str = ""
 ) -> list[datetime]:
     """Start times of a day where the service fits, in order."""
-    service = get_service(service_id)
+    business = user.business
+    service = get_service(business, service_id)
     edited = None
     if exclude_appointment_id:
         edited = find_in(appointments_of(user, "appointments.read"), exclude_appointment_id)
@@ -93,14 +92,13 @@ def free_times(
         minutes = service.duration
 
     now = timezone.now()
-    hours = get_business_hours()
-    opening = opening_of(day, hours)
-    if opening is None or day > last_bookable_day(now, hours):
+    opening = opening_of(day, business)
+    if opening is None or day > last_bookable_day(now, business):
         return []
     excluded = edited.id if edited else None
-    taken = list(_occupying(*opening, excluded).values_list("start", "end"))
+    taken = list(_occupying(business, *opening, excluded).values_list("start", "end"))
     duration = timedelta(minutes=minutes)
-    every = timedelta(minutes=hours.slot_minutes)
+    every = timedelta(minutes=business.slot_minutes)
     return [
         start
         for start in slots(opening, duration, every)

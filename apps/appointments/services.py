@@ -13,7 +13,6 @@ from apps.appointments.models import (
     Action,
     Appointment,
     AppointmentChange,
-    BusinessHours,
     Status,
 )
 from apps.appointments.schedule import (
@@ -22,6 +21,7 @@ from apps.appointments.schedule import (
     last_bookable_day,
 )
 from apps.appointments.selectors import appointments_of, find_in, is_taken, with_details
+from apps.businesses.models import Business
 from apps.common.dates import business_day, format_short_date
 from apps.common.errors import ApiError, ErrorCode
 from apps.services.selectors import check_active, get_service
@@ -39,21 +39,24 @@ def _agenda_transaction() -> Iterator[None]:
         raise
 
 
-def _check_schedule(start: datetime, end: datetime, now: datetime, *, exclude_id=None) -> None:
+def _check_schedule(
+    business: Business, start: datetime, end: datetime, now: datetime, *, exclude_id=None
+) -> None:
     """Raises the first reason why it does not fit, in the order of the contract."""
     if start <= now:
         raise ApiError(ErrorCode.PAST_DATE)
-    # Locking the only row of business hours makes the changes to the agenda wait
-    # for each other: the second one already sees the appointment of the first.
-    # The constraint alone is not enough: simultaneous inserts can end in a deadlock.
-    hours = BusinessHours.objects.select_for_update().get(pk=BusinessHours.ONLY)
-    if business_day(start) > last_bookable_day(now, hours):
+    # Locking the business makes the changes to its agenda wait for each other: the
+    # second one already sees the appointment of the first. The constraint alone is not
+    # enough: simultaneous inserts can end in a deadlock. With "no_key", whoever only
+    # refers to the business, like a new account, does not wait.
+    business = Business.objects.select_for_update(no_key=True).get(pk=business.pk)
+    if business_day(start) > last_bookable_day(now, business):
         raise ApiError(ErrorCode.TOO_FAR_AHEAD)
-    if not is_within_business_hours(start, end, hours):
+    if not is_within_business_hours(start, end, business):
         raise ApiError(ErrorCode.OUTSIDE_BUSINESS_HOURS)
-    if not is_on_slot(start, hours):
+    if not is_on_slot(start, business):
         raise ApiError(ErrorCode.VALIDATION, "La hora no cae en un turno.")
-    if is_taken(start, end, exclude_id=exclude_id):
+    if is_taken(business, start, end, exclude_id=exclude_id):
         raise ApiError(ErrorCode.SCHEDULE_CONFLICT)
 
 
@@ -87,7 +90,7 @@ def book_appointment(
     now = timezone.now()
     with _agenda_transaction():
         # The lock also makes the same booking, sent twice at once, wait for the first.
-        service = get_service(service_id, lock="use")
+        service = get_service(client.business, service_id, lock="use")
         repeated = Appointment.objects.filter(
             client=client, service=service, start=start, status=Status.PENDING
         ).first()
@@ -95,8 +98,9 @@ def book_appointment(
             return _answer(repeated), False
         check_active(service)
         end = start + timedelta(minutes=service.duration)
-        _check_schedule(start, end, now)
+        _check_schedule(client.business, start, end, now)
         appointment = Appointment.objects.create(
+            business=client.business,
             client=client,
             service=service,
             start=start,
@@ -123,11 +127,11 @@ def edit_appointment(
     now = timezone.now()
     details = []
     with _agenda_transaction():
-        appointment = _lock_pending(Appointment.objects.all(), appointment_id)
+        appointment = _lock_pending(appointments_of(author, "appointments.write"), appointment_id)
         previous_start, previous_duration = appointment.start, appointment.duration
 
         if service_id is not None and service_id.lower() != str(appointment.service_id):
-            appointment.service = get_service(service_id, lock="use")
+            appointment.service = get_service(author.business, service_id, lock="use")
             check_active(appointment.service)
             appointment.duration = appointment.service.duration
             appointment.price = appointment.service.price
@@ -143,7 +147,13 @@ def edit_appointment(
             appointment.end = appointment.start + timedelta(minutes=appointment.duration)
             schedule = (appointment.start, appointment.duration)
             if schedule != (previous_start, previous_duration):
-                _check_schedule(appointment.start, appointment.end, now, exclude_id=appointment.id)
+                _check_schedule(
+                    author.business,
+                    appointment.start,
+                    appointment.end,
+                    now,
+                    exclude_id=appointment.id,
+                )
             appointment.updated_at = now
             appointment.save()
             _record(appointment, Action.EDITED, author, now, ". ".join(details))
@@ -153,7 +163,7 @@ def edit_appointment(
 @transaction.atomic
 def complete_appointment(appointment_id: str, *, author: User) -> Appointment:
     now = timezone.now()
-    appointment = _lock_pending(Appointment.objects.all(), appointment_id)
+    appointment = _lock_pending(appointments_of(author, "appointments.write"), appointment_id)
     appointment.status = Status.COMPLETED
     appointment.updated_at = now
     appointment.save(update_fields=["status", "updated_at"])

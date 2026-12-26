@@ -91,7 +91,7 @@ class BusinessHoursView(ApiView):
 
     @extend_schema(responses=BusinessHoursSerializer)
     def get(self, request):
-        return Response(BusinessHoursSerializer(selectors.get_business_hours()).data)
+        return Response(BusinessHoursSerializer(request.user.business).data)
 
 
 class AvailabilityView(ApiView):
