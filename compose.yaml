@@ -2,7 +2,7 @@
 # proxy (Nginx) -> api (Gunicorn) -> db (PostgreSQL). Only the
 # first one is reachable from outside.
 # It works without a .env file. Copy .env.example as .env to change something.
-name: mobileia-backend
+name: tucupoapp-backend
 
 services:
   db:
