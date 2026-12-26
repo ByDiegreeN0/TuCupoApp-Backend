@@ -18,12 +18,15 @@ from apps.accounts.views import (
 from apps.common.views import health, not_found
 from apps.images.references import FILE_NAME
 from apps.images.views import ImagesView, serve_image
+from apps.services.views import ServicesView, ServiceView
 
 api_urlpatterns = [
     path("auth/sign-in", SignInView.as_view()),
     path("auth/sign-up", SignUpView.as_view()),
     path("auth/permissions", PermissionsView.as_view()),
     path("auth/sign-out", SignOutView.as_view()),
+    path("services", ServicesView.as_view()),
+    path("services/<str:id>", ServiceView.as_view()),
     path("clients", ClientsView.as_view()),
     path("clients/<str:id>", ClientView.as_view()),
     path("account", AccountView.as_view()),

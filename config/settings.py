@@ -59,6 +59,7 @@ INSTALLED_APPS = [
     "drf_spectacular",
     "apps.common",
     "apps.accounts",
+    "apps.services",
     "apps.images",
 ]
 
