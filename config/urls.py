@@ -24,6 +24,7 @@ from apps.appointments.views import (
     CompleteAppointmentView,
 )
 from apps.common.views import health, not_found
+from apps.dashboard.views import DashboardView
 from apps.faq.views import FaqView
 from apps.images.references import FILE_NAME
 from apps.images.views import ImagesView, serve_image
@@ -44,6 +45,7 @@ api_urlpatterns = [
     path("availability", AvailabilityView.as_view()),
     path("clients", ClientsView.as_view()),
     path("clients/<str:id>", ClientView.as_view()),
+    path("dashboard", DashboardView.as_view()),
     path("account", AccountView.as_view()),
     path("faq", FaqView.as_view()),
     path("images", ImagesView.as_view()),
