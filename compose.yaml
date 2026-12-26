@@ -47,6 +47,7 @@ services:
       SIGN_IN_MAX_PER_ACCOUNT: ${SIGN_IN_MAX_PER_ACCOUNT:-}
       SIGN_IN_MAX_PER_IP: ${SIGN_IN_MAX_PER_IP:-}
       SIGN_UP_MAX_PER_IP: ${SIGN_UP_MAX_PER_IP:-}
+      BUSINESS_LOOKUP_MAX_PER_IP: ${BUSINESS_LOOKUP_MAX_PER_IP:-}
       MAX_IMAGE_MB: ${MAX_IMAGE_MB:-}
       # Always, because only "proxy" reaches it and it writes those headers itself.
       TRUST_PROXY_HEADERS: 'true'

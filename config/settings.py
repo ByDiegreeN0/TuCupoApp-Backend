@@ -58,6 +58,7 @@ INSTALLED_APPS = [
     "rest_framework",
     "drf_spectacular",
     "apps.common",
+    "apps.businesses",
     "apps.accounts",
     "apps.services",
     "apps.appointments",
@@ -151,6 +152,7 @@ RATE_LIMIT_WINDOW = timedelta(minutes=env_int("RATE_LIMIT_WINDOW_MINUTES", 15))
 SIGN_IN_MAX_PER_ACCOUNT = env_int("SIGN_IN_MAX_PER_ACCOUNT", 10)
 SIGN_IN_MAX_PER_IP = env_int("SIGN_IN_MAX_PER_IP", 100)
 SIGN_UP_MAX_PER_IP = env_int("SIGN_UP_MAX_PER_IP", 30)
+BUSINESS_LOOKUP_MAX_PER_IP = env_int("BUSINESS_LOOKUP_MAX_PER_IP", 100)
 
 # ---------------------------------------------------------------------- API
 REST_FRAMEWORK = {

@@ -23,6 +23,7 @@ from apps.appointments.views import (
     CancelAppointmentView,
     CompleteAppointmentView,
 )
+from apps.businesses.views import BusinessView
 from apps.common.views import health, not_found
 from apps.dashboard.views import DashboardView
 from apps.faq.views import FaqView
@@ -35,6 +36,7 @@ api_urlpatterns = [
     path("auth/sign-up", SignUpView.as_view()),
     path("auth/permissions", PermissionsView.as_view()),
     path("auth/sign-out", SignOutView.as_view()),
+    path("businesses/<str:code>", BusinessView.as_view()),
     path("services", ServicesView.as_view()),
     path("services/<str:id>", ServiceView.as_view()),
     path("appointments", AppointmentsView.as_view()),

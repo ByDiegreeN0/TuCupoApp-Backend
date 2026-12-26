@@ -41,6 +41,15 @@ class ApiView(APIView):
         return response
 
 
+class PublicView(ApiView):
+    """Without a session: an old token in the header is ignored."""
+
+    authentication_classes = ()
+    permission_classes = ()
+    # Without it, OPTIONS would describe the view instead of not existing.
+    metadata_class = None
+
+
 def _answer(error: ApiError, status: int | None = None) -> JsonResponse:
     return JsonResponse(error.body, status=status or error.status)
 
