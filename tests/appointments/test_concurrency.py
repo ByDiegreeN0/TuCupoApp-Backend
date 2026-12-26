@@ -6,9 +6,12 @@ from threading import Barrier
 
 import pytest
 from django.db import IntegrityError, connection, transaction
+from django.utils import timezone
 from psycopg.errors import ExclusionViolation
 
-from apps.appointments.models import Appointment, BusinessHours, Status
+from apps.appointments.models import Appointment, Status
+from apps.appointments.services import _check_schedule
+from apps.businesses.models import Business
 from apps.services.models import Service
 from tests.helpers import bogota, iso
 
@@ -90,11 +93,35 @@ def test_a_booking_waits_for_its_turn_in_the_agenda(client_api, service):
     """
     with ThreadPoolExecutor(1) as pool:
         with transaction.atomic():
-            BusinessHours.objects.select_for_update().get()
+            Business.objects.select_for_update(no_key=True).get()
             waiting = pool.submit(at_once, booking(client_api, service, "10:00"))
             with pytest.raises(TimeoutError):
                 waiting.result(timeout=0.5)
         assert waiting.result(timeout=10) == ["201"]
+
+
+def test_two_businesses_take_the_same_time(make_business, make_user, make_service, sign_in):
+    """Each one has its own agenda, and its own turn in it."""
+    requests = []
+    for business in (make_business(), make_business()):
+        phone = sign_in(make_user("CLIENT", business=business))
+        requests.append(booking(phone, make_service(business=business), "10:00"))
+    assert at_once(*requests) == ["201", "201"]
+
+
+def test_a_new_account_does_not_wait_for_the_agenda(api, business):
+    body = {
+        "name": "Laura Gómez",
+        "email": "laura@correo.co",
+        "phone": "3001234567",
+        "password": "Segura123",
+        "businessCode": business.code,
+    }
+    start, end = bogota(MONDAY, "10:00"), bogota(MONDAY, "10:45")
+    with ThreadPoolExecutor(1) as pool, transaction.atomic():
+        _check_schedule(business, start, end, timezone.now())  # Someone is booking.
+        created = pool.submit(at_once, lambda: api.post("/v1/auth/sign-up", body))
+        assert created.result(timeout=5) == ["201"]
 
 
 def test_an_edit_and_a_booking_compete_for_a_time(

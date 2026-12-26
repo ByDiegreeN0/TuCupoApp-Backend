@@ -34,6 +34,7 @@ NEW_ACCOUNT = {
     "email": "laura@correo.co",
     "phone": "3001234567",
     "password": "Segura123",
+    "businessCode": "BARBERIA-CENTRAL",
 }
 
 
@@ -49,6 +50,7 @@ class TestSignIn:
         body = response.json()
         token = body.pop("token")
         assert len(token) >= 40
+        assert body.pop("business")["code"] == "BARBERIA-CENTRAL"
         assert body == {
             "user": {
                 "id": str(client_user.id),
@@ -123,7 +125,7 @@ class TestSignIn:
 
 
 class TestSignUp:
-    def test_creates_a_client_with_an_open_session(self, api, db):
+    def test_creates_a_client_with_an_open_session(self, api, business):
         response = api.post("/v1/auth/sign-up", NEW_ACCOUNT)
         assert response.status_code == 201
         body = response.json()
@@ -137,10 +139,10 @@ class TestSignUp:
         }
         assert body["roles"] == ["CLIENT"]
         assert body["permissions"] == CLIENT_PERMISSIONS
-        assert set(body) == {"token", "user", "roles", "permissions"}
+        assert set(body) == {"token", "user", "roles", "permissions", "business"}
         assert bearer(api, body["token"]).get("/v1/auth/permissions").status_code == 200
 
-    def test_ignores_any_role_received(self, api, db):
+    def test_ignores_any_role_received(self, api, business):
         body = {
             **NEW_ACCOUNT,
             "role": "ADMIN",
@@ -156,12 +158,13 @@ class TestSignUp:
         assert not user.is_staff
         assert not user.is_superuser
 
-    def test_cleans_what_was_typed(self, api, db):
+    def test_cleans_what_was_typed(self, api, business):
         body = {
             "name": "  Laura Gómez ",
             "email": " Laura@Correo.CO ",
             "phone": "300 123 4567",
             "password": "Segura123",
+            "businessCode": " barberia-central ",
         }
         user = api.post("/v1/auth/sign-up", body).json()["user"]
         assert (user["name"], user["email"], user["phone"]) == (
@@ -200,20 +203,20 @@ class TestSignUp:
             {"password": "a1" * 100},
         ],
     )
-    def test_rejects_malformed_data(self, api, db, change):
+    def test_rejects_malformed_data(self, api, business, change):
         assert_error(api.post("/v1/auth/sign-up", {**NEW_ACCOUNT, **change}), 422, "VALIDATION")
         assert not User.objects.exists()
 
-    @pytest.mark.parametrize("missing", ["name", "email", "phone", "password"])
-    def test_every_field_is_required(self, api, db, missing):
+    @pytest.mark.parametrize("missing", ["name", "email", "phone", "password", "businessCode"])
+    def test_every_field_is_required(self, api, business, missing):
         body = {key: value for key, value in NEW_ACCOUNT.items() if key != missing}
         assert_error(api.post("/v1/auth/sign-up", body), 422, "VALIDATION")
 
     @pytest.mark.parametrize("name", ["Ana", "a" * 80])
-    def test_accepts_the_limits_of_the_name(self, api, db, name):
+    def test_accepts_the_limits_of_the_name(self, api, business, name):
         assert api.post("/v1/auth/sign-up", {**NEW_ACCOUNT, "name": name}).status_code == 201
 
-    def test_the_password_is_stored_hashed(self, api, db):
+    def test_the_password_is_stored_hashed(self, api, business):
         api.post("/v1/auth/sign-up", NEW_ACCOUNT)
         user = User.objects.get()
         assert "Segura123" not in user.password
@@ -318,7 +321,7 @@ class TestRateLimit:
             assert_error(response, 401, "INVALID_CREDENTIALS")
         assert_error(self.attempt(api, email="persona4@demo.co"), 429, "RATE_LIMITED")
 
-    def test_sign_up_is_limited(self, api, db, clock, settings):
+    def test_sign_up_is_limited(self, api, business, clock, settings):
         settings.SIGN_UP_MAX_PER_IP = 2
         for number in range(2):
             body = {**NEW_ACCOUNT, "email": f"persona{number}@correo.co"}

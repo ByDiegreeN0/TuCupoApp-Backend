@@ -1,6 +1,7 @@
 import pytest
 
-from apps.appointments.models import BusinessHours, Status
+from apps.appointments.models import Status
+from apps.businesses.models import Business
 from tests.helpers import MISSING_ID, assert_error, bogota, iso
 
 MONDAY = "2027-01-04"
@@ -77,7 +78,7 @@ def test_past_and_closed_days_are_empty(free, day):
 
 
 def test_days_beyond_the_limit_are_empty(free):
-    BusinessHours.objects.update(max_booking_days=7)
+    Business.objects.update(max_booking_days=7)
     assert free("2027-01-04")
     assert free("2027-01-05") == []
 
@@ -88,7 +89,7 @@ def test_a_full_day_is_empty(free, make_appointment):
 
 
 def test_uses_the_hours_and_slots_set_by_the_business(free):
-    BusinessHours.objects.update(days=[0], opens_at="09:00", closes_at="10:00", slot_minutes=15)
+    Business.objects.update(days=[0], opens_at="09:00", closes_at="10:00", slot_minutes=15)
     assert free("2027-01-03") == ["09:00", "09:15"]
     assert free(MONDAY) == []
 

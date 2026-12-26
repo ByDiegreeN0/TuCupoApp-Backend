@@ -58,12 +58,13 @@ class TestMatrix:
 def test_no_route_of_the_api_is_missing_here():
     """A new route must be added to the matrix."""
     from apps.accounts.views import SignInView, SignUpView
+    from apps.businesses.views import BusinessView
     from config.urls import api_urlpatterns
 
     declared = set()
     for pattern in api_urlpatterns:
         view = pattern.callback.view_class
-        if view in {SignInView, SignUpView}:
+        if view in {SignInView, SignUpView, BusinessView}:
             continue
         path = "/" + str(pattern.pattern).replace("<str:id>", MISSING_ID)
         declared |= {(method, path) for method in view.access}

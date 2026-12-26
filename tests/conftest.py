@@ -8,7 +8,8 @@ from rest_framework.test import APIClient
 
 from apps.accounts.models import Role, User
 from apps.accounts.services import open_session
-from apps.appointments.models import Appointment, BusinessHours, Status
+from apps.appointments.models import Appointment, Status
+from apps.businesses.models import Business
 from apps.services.models import Service
 
 # Monday, December 28, 2026, 9:10 a.m. in Bogota.
@@ -43,7 +44,33 @@ def clock(monkeypatch):
 
 
 @pytest.fixture
-def make_user(db):
+def make_business(db):
+    """Open from Monday to Saturday, from 8 a.m. to 6 p.m., every half hour."""
+    counter = 0
+
+    def create(**fields) -> Business:
+        nonlocal counter
+        counter += 1
+        data = {
+            "code": f"NEGOCIO-{counter}",
+            "name": f"Negocio {counter}",
+            "mode": "DARK",
+            "primary": "#d9202b",
+            **fields,
+        }
+        return Business.objects.create(**data)
+
+    return create
+
+
+@pytest.fixture
+def business(make_business):
+    """The one everything belongs to, unless a test says otherwise."""
+    return make_business(code="BARBERIA-CENTRAL", name="Barbería Central")
+
+
+@pytest.fixture
+def make_user(business):
     """Creates an account with the given roles and the password PASSWORD."""
     counter = 0
 
@@ -54,6 +81,7 @@ def make_user(db):
             "name": f"Persona {counter}",
             "email": f"persona{counter}@correo.co",
             "phone": "3001234567",
+            "business": business,
             **fields,
         }
         user = User.objects.create_user(password=PASSWORD, **data)
@@ -102,13 +130,14 @@ def client_api(client_user, sign_in):
 
 
 @pytest.fixture
-def make_service(db):
+def make_service(business):
     def create(**fields) -> Service:
         data = {
             "name": "Corte clásico",
             "description": "Corte a tijera o máquina.",
             "duration": 45,
             "price": 35000,
+            "business": business,
             **fields,
         }
         return Service.objects.create(**data)
@@ -122,9 +151,9 @@ def service(make_service):
 
 
 @pytest.fixture
-def any_minute(db):
+def any_minute(business):
     """The business offers every minute, to test the limits of the other rules."""
-    BusinessHours.objects.update(slot_minutes=1)
+    Business.objects.update(slot_minutes=1)
 
 
 @pytest.fixture
@@ -140,6 +169,7 @@ def make_appointment(client_user, service):
             "status": Status.PENDING,
             **fields,
         }
+        data.setdefault("business", data["client"].business)
         data.setdefault("end", start + timedelta(minutes=data["duration"]))
         return Appointment.objects.create(start=start, **data)
 

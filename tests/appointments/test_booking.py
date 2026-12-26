@@ -2,7 +2,8 @@
 
 import pytest
 
-from apps.appointments.models import Appointment, BusinessHours, Status
+from apps.appointments.models import Appointment, Status
+from apps.businesses.models import Business
 from tests.helpers import MISSING_ID, assert_error, bogota, iso
 
 MONDAY = "2027-01-04"
@@ -122,8 +123,8 @@ class TestTooFarAhead:
     """90 days after Monday, December 28 is Sunday, March 28: the limit is set to 91."""
 
     @pytest.fixture(autouse=True)
-    def _limit(self, db):
-        BusinessHours.objects.update(max_booking_days=91)
+    def _limit(self, business):
+        Business.objects.update(max_booking_days=91)
 
     def test_the_last_day_is_included(self, book):
         assert book(bogota("2027-03-29", "17:00")).status_code == 201
@@ -135,7 +136,7 @@ class TestTooFarAhead:
         assert_error(book(bogota("2027-03-29", "08:00")), 422, "TOO_FAR_AHEAD")
 
     def test_by_default_it_is_90_days(self):
-        assert BusinessHours().max_booking_days == 90
+        assert Business().max_booking_days == 90
 
 
 class TestSlots:
@@ -144,7 +145,7 @@ class TestSlots:
         assert_error(book(bogota(MONDAY, time)), 422, "VALIDATION")
 
     def test_they_count_from_the_opening(self, book):
-        BusinessHours.objects.update(opens_at="08:10", slot_minutes=40)
+        Business.objects.update(opens_at="08:10", slot_minutes=40)
         assert_error(book(bogota(MONDAY, "09:20")), 422, "VALIDATION")
         assert book(bogota(MONDAY, "09:30")).status_code == 201
 
@@ -201,7 +202,7 @@ class TestBusinessHours:
         assert book(bogota("2027-01-02", "10:00")).status_code == 201  # Saturday
 
     def test_uses_the_hours_set_by_the_business(self, book):
-        BusinessHours.objects.update(days=[0], opens_at="20:00", closes_at="23:00")
+        Business.objects.update(days=[0], opens_at="20:00", closes_at="23:00")
         # 8 p.m. on Sunday in Bogota is already Monday in UTC.
         assert book(bogota(SUNDAY, "20:00")).status_code == 201
         assert_error(book(bogota(MONDAY, "20:00")), 422, "OUTSIDE_BUSINESS_HOURS")
