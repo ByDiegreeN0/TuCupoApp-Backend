@@ -1,0 +1,9 @@
+# Runtime dependencies. Regenerate base.txt after editing (see README).
+Django==5.2.20
+djangorestframework==3.18.3
+drf-spectacular==0.30.0
+django-cors-headers==4.9.0
+gunicorn==27.0.1
+Pillow==13.0.0
+psycopg[binary]==3.3.11
+whitenoise==6.12.0
