@@ -11,4 +11,4 @@ class FaqView(ApiView):
 
     @extend_schema(responses=FaqItemSerializer(many=True))
     def get(self, request):
-        return Response(FaqItemSerializer(list_faq(), many=True).data)
+        return Response(FaqItemSerializer(list_faq(request.user.business), many=True).data)
