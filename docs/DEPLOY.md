@@ -86,6 +86,8 @@ docker compose -f compose.yaml -f compose.production.yaml up --build -d --wait
 docker compose exec api python manage.py createsuperuser
 ```
 
+Entra a `/admin/` con esa cuenta y crea el primer negocio, como explica el [README](../README.md#agregar-un-negocio).
+
 Comprueba `https://api.ejemplo.com/health`. Las migraciones se aplican solas en cada arranque.
 
 **Actualizar:** haz una copia de seguridad, trae el código nuevo y repite el primer comando.

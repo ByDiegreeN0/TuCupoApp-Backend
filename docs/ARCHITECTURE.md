@@ -13,9 +13,10 @@ Cada carpeta de `apps/` es una parte del negocio.
 
 | App | Contiene |
 | --- | --- |
+| `businesses` | Los negocios: código, marca, colores y horario |
 | `accounts` | Usuario, roles, permisos, sesiones, cuenta propia y clientes |
-| `services` | Servicios de la barbería |
-| `appointments` | Agenda: horario, disponibilidad, citas e historial |
+| `services` | Servicios de cada negocio |
+| `appointments` | Agenda: disponibilidad, citas e historial |
 | `dashboard` | Totales y serie de la gráfica |
 | `faq` | Preguntas frecuentes |
 | `images` | Subir, limpiar, guardar y servir imágenes |
@@ -36,7 +37,7 @@ Dentro de cada una:
 ## Una petición
 
 1. **Tamaño.** `RequestSizeLimitMiddleware` rechaza lo que pesa demasiado antes de procesarlo.
-2. **Sesión.** `TokenAuthentication` busca el hash del token. Si no existe, venció o la cuenta está desactivada: `UNAUTHENTICATED`.
+2. **Sesión.** `TokenAuthentication` busca el hash del token. Si no existe, venció, la cuenta está desactivada o no tiene negocio: `UNAUTHENTICATED`. Desde aquí, `request.user.business` siempre existe.
 3. **Permiso.** `HasDeclaredPermission` aplica la tabla `access` de la vista. Lo que no está declarado se niega.
 4. **Formato.** Un serializador valida los datos: `VALIDATION`.
 5. **Regla y propiedad del dato.** El servicio o la consulta. Lo ajeno se trata como inexistente: `NOT_FOUND`.
@@ -46,6 +47,26 @@ Dentro de cada una:
 class ServicesView(ApiView):
     access = {"GET": ("services.read",), "POST": ("services.write",)}
 ```
+
+## Varios negocios
+
+`Business ─▶ cuentas, servicios, citas y preguntas`. Todo dato pertenece a un negocio y cada cuenta a uno solo. Un negocio puede tener varios administradores.
+
+- **El negocio sale de la sesión**, nunca de la petición. Las consultas de `selectors.py` lo reciben como primer dato, y lo de otro negocio responde `NOT_FOUND`, igual que lo inexistente.
+- **`tests/businesses/test_isolation.py`** arma dos negocios y recorre todas las rutas desde uno hacia lo del otro. Falla si se agrega una ruta sin incluirla.
+- **Registro.** La persona escribe el código del negocio. `GET /businesses/:code` es pública, para mostrar la marca antes de crear la cuenta, y tiene límite de intentos.
+- **El correo es único en todo el sistema.** Así se inicia sesión sin pedir el código.
+- **Django Admin ve todos los negocios.** Es para quien administra la plataforma. Esa cuenta puede no tener negocio, y entonces no entra a la app.
+- Un servicio, o una cuenta con citas, no cambia de negocio: sus citas quedarían en la agenda del anterior.
+
+### Colores
+
+Cada negocio guarda un color principal y un fondo, claro u oscuro. La app calcula el resto, así que un negocio nuevo no exige otra versión. `businesses/colors.py` garantiza lo que el contrato promete:
+
+| Qué | Contraste mínimo | Cómo |
+| --- | --- | --- |
+| Texto sobre el color principal (`onPrimary`) | 4,5 | Se calcula: blanco si se lee, y si no, negro |
+| Color principal sobre el fondo | 3 | Django Admin rechaza el color. Se mide contra el fondo más difícil: `#f5f5f5` o `#1f1f1f` |
 
 ## Conexiones lentas y esperas
 
@@ -73,15 +94,15 @@ Ninguna espera supera los 15 segundos de la app:
 
 ## La agenda y la concurrencia
 
-Hay una sola agenda para todo el negocio. Tres defensas evitan que dos citas se crucen:
+Cada negocio tiene una sola agenda. Las de dos negocios no se estorban. Tres defensas evitan que dos citas se crucen:
 
-1. **Turno.** Quien agenda o mueve una cita bloquea la única fila del horario de atención. El segundo espera y ya ve la cita del primero.
+1. **Turno.** Quien agenda o mueve una cita bloquea la fila de su negocio, que tiene el horario. El segundo espera y ya ve la cita del primero. Es un bloqueo que no detiene a quien solo se registra.
 2. **Comprobación** dentro de la misma transacción, para responder con el motivo correcto.
-3. **`ExclusionConstraint`** de PostgreSQL sobre `[inicio, fin)`, salvo las canceladas. Aunque el código fallara, la base no guarda dos citas cruzadas. Su violación se convierte en `SCHEDULE_CONFLICT`.
+3. **`ExclusionConstraint`** de PostgreSQL sobre el negocio y `[inicio, fin)`, salvo las canceladas. Aunque el código fallara, la base no guarda dos citas cruzadas. Su violación se convierte en `SCHEDULE_CONFLICT`.
 
 La restricción sola no basta. En una prueba con 8 inserciones simultáneas repetidas, un 2,4 % terminó en un interbloqueo que PostgreSQL cancela, y la app habría recibido un error 500. El turno lo evita.
 
-Al editar, completar o cancelar se bloquea la fila de la cita. Al reservar se bloquea también el servicio, para que nadie lo borre o cambie su precio a mitad de camino. El orden es siempre el mismo: cita, servicio, agenda.
+Al editar, completar o cancelar se bloquea la fila de la cita. Al reservar se bloquea también el servicio, para que nadie lo borre o cambie su precio a mitad de camino. El orden es siempre el mismo: cita, servicio, negocio.
 
 **Reserva repetida.** Si la misma persona vuelve a pedir la misma cita (servicio y hora) y sigue pendiente, recibe la que ya existe con `200`. Así, la app puede reintentar cuando se pierde una respuesta. El bloqueo del servicio hace que, si las dos llegan a la vez, la segunda espere a la primera.
 

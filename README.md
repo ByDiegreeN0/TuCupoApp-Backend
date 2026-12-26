@@ -28,12 +28,14 @@ docker compose exec api python manage.py seed_demo
 | Dirección | Qué es |
 | --- | --- |
 | <http://localhost:8000/v1/docs> | Documentación interactiva de la API (solo en desarrollo, necesita internet) |
-| <http://localhost:8000/admin/> | Django Admin: horario, servicios, cuentas, preguntas, roles y citas |
+| <http://localhost:8000/admin/> | Django Admin: negocios, servicios, cuentas, preguntas, roles y citas |
 
-| Usuario de prueba | Contraseña | Tipo |
-| --- | --- | --- |
-| `admin@demo.co` | `Admin123` | Administración. También entra a Django Admin |
-| `cliente@demo.co` | `Cliente123` | Cliente. Los otros 23 clientes usan la misma contraseña |
+| Negocio (código) | Usuario de prueba | Contraseña | Tipo |
+| --- | --- | --- | --- |
+| Barbería Central (`BARBERIA-CENTRAL`) | `admin@demo.co` | `Admin123` | Administración. También entra a Django Admin |
+| | `cliente@demo.co` | `Cliente123` | Cliente. Los demás clientes usan la misma contraseña |
+| Spa Rosa (`SPA-ROSA`) | `admin.spa@demo.co` | `Admin123` | Administración |
+| | `cliente.spa@demo.co` | `Cliente123` | Cliente |
 
 **4. Usarla desde el teléfono.** Sigue [CONNECT_APP.md](docs/CONNECT_APP.md).
 
@@ -49,15 +51,25 @@ docker compose exec api python manage.py seed_demo
 
 Las citas de ejemplo se crean alrededor del día en que ejecutas `seed_demo`. Si pasadas unas semanas ya no quedan próximas, empieza de cero y vuelve a cargarlas.
 
+## Agregar un negocio
+
+En <http://localhost:8000/admin/>:
+
+1. **Negocios › Añadir negocio.** Escribe el nombre, el código, el color y el horario. Si el color no se distingue del fondo, te lo dice.
+2. **Cuentas › Añadir cuenta.** Elige ese negocio y el rol **Administración**.
+3. Comparte el código con los clientes: lo escriben al registrarse en la app.
+
+Los servicios se crean desde la app, con la cuenta de administración. Las preguntas frecuentes, en Django Admin.
+
 ## Crear un administrador
 
 ```powershell
 docker compose exec api python manage.py createsuperuser
 ```
 
-Pide correo, nombre, teléfono (10 dígitos) y contraseña. Esa cuenta entra a la app como administración y también a Django Admin.
+Pide correo, nombre, teléfono (10 dígitos) y contraseña. Esa cuenta administra todos los negocios en Django Admin. No entra a la app hasta que le elijas un negocio allí.
 
-Para dar acceso solo a la app: en Django Admin, **Cuentas › Añadir cuenta**, y elige el rol **Administración**.
+Quien administra un solo negocio no necesita Django Admin: su cuenta se crea como en el paso 2 de arriba.
 
 ## Pruebas
 
@@ -103,6 +115,7 @@ Edita `.env` y aplica con `docker compose up -d`. **(P)** = obligatoria en produ
 | `SIGN_IN_MAX_PER_ACCOUNT` | Intentos de inicio de sesión por correo y dirección IP | `10` |
 | `SIGN_IN_MAX_PER_IP` | Intentos de inicio de sesión por dirección IP | `100` |
 | `SIGN_UP_MAX_PER_IP` | Registros por dirección IP | `30` |
+| `BUSINESS_LOOKUP_MAX_PER_IP` | Búsquedas de un negocio por su código, por dirección IP | `100` |
 | `MAX_IMAGE_MB` | Peso máximo de una imagen. Para más de 24, ver [DEPLOY.md](docs/DEPLOY.md) | `10` |
 | `SECURE_SSL_REDIRECT` | Lleva de `http` a `https` | Sí en producción |
 | `SECURE_HSTS_SECONDS` | Tiempo que los navegadores recuerdan usar solo `https` | Un año en producción |
@@ -113,10 +126,22 @@ Fuera de Docker Compose también existen `POSTGRES_HOST`, `POSTGRES_PORT`, `POST
 
 ## Dependencias
 
-Las versiones están fijadas, con sus verificaciones, en `requirements/*.txt`. Para actualizar una, cambia su número en `requirements/*.in` y regenera los `.txt`:
+`requirements.txt` es lo que instala el servidor. Solo apunta a `requirements/base.txt`, donde están las versiones fijadas con sus verificaciones; las de las pruebas están en `requirements/dev.txt`. No los reemplaces con `pip freeze`: Docker rechaza una lista sin verificaciones.
+
+Para actualizar una versión, cambia su número en `requirements/*.in` y regenera los `.txt`:
 
 ```powershell
 docker run --rm -v "${PWD}:/w" -w /w/requirements python:3.14-slim sh -c "pip install -q pip-tools && pip-compile -q --generate-hashes --strip-extras --allow-unsafe -o base.txt base.in && pip-compile -q --generate-hashes --strip-extras --allow-unsafe -o dev.txt dev.in"
+```
+
+Para que el editor reconozca las librerías sin Docker, crea el entorno con **Python 3.14**: el código no abre con versiones anteriores.
+
+```powershell
+py -3.14 -m venv venv
+```
+
+```powershell
+venv\Scripts\pip install -r requirements.txt
 ```
 
 ## Problemas frecuentes

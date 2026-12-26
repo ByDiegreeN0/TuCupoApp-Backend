@@ -80,7 +80,8 @@ Estos valores tienen prioridad sobre el `.env` y duran hasta cerrar esa terminal
 2. Agenda una cita, ábrela y cancélala.
 3. Entra con `admin@demo.co` / `Admin123`. Revisa el panel, busca un cliente sin tildes y edita una cita.
 4. Crea un servicio con foto. La foto debe verse.
-5. Cierra y abre la app: la sesión debe seguir.
+5. Entra con `cliente.spa@demo.co` / `Cliente123`. Debes ver los servicios del spa y ninguno de la barbería.
+6. Cierra y abre la app: la sesión debe seguir.
 
 ## Bueno saberlo
 

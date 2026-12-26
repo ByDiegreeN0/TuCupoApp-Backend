@@ -12,6 +12,7 @@
 - [x] **Fase 6.** Datos de ejemplo, Django Admin, seguridad y documentación.
 - [x] **Conexión con la app.** Clases HTTP creadas en `MobileIA` y reglas nuevas de su contrato aplicadas aquí.
 - [x] **Fallas de QA.** Corregidas la crítica y las cinco medias de [QA_REPORT.md](QA_REPORT.md).
+- [x] **Varios negocios.** Cada uno con sus clientes, servicios, citas, horario, preguntas y colores. Diseño: [2026-12-26-multi-business-design.md](superpowers/specs/2026-12-26-multi-business-design.md).
 
 ## Comprobado
 
@@ -24,7 +25,9 @@
 - Las clases HTTP actuales de la app contra este backend: cada respuesta tiene la misma forma que la del servidor simulado, y los mismos códigos de error.
 - Copia de seguridad y restauración. Caída y regreso de la base de datos.
 
-**Sin comprobar:** un teléfono físico, y un servidor y dominio reales.
+- **Varios negocios.** Se rompieron 19 reglas a propósito y las pruebas detectan las 19. La migración se ensayó con una copia de los datos: 2400 citas, 4694 cambios, 25 cuentas, 6 servicios y 8 preguntas quedaron iguales. Recorrido con peticiones reales con dos negocios a la vez.
+
+**Sin comprobar:** crear una cuenta desde la app con varios negocios, un negocio con logo en la app, un teléfono físico, y un servidor y dominio reales.
 
 ## Fallas de QA
 
@@ -40,7 +43,10 @@
 | QA-06 · Producción sin `ALLOWED_HOSTS` | Corregida: no arranca |
 | QA-08 · Errores en HTML | Resuelta de paso: Nginx responde con la forma del contrato. Por HTTPS, una foto de más de 25 MB todavía ve la conexión cortada |
 | QA-10 · Cuerpo enviado por partes | Resuelta de paso: Nginx lo entrega completo |
-| QA-07, QA-09, QA-11 y QA-12 (bajas) | Pendientes |
+| QA-09 · Valores que Django Admin no debía aceptar | Corregida: el horario no acepta segundos, y la imagen de un servicio, la foto de una cuenta y el logo deben ser una imagen guardada o una dirección `http(s)` |
+| QA-11 · `OPTIONS` en las rutas públicas | Corregida: `NOT_FOUND` |
+| QA-07 · Líneas falsas en el registro | Corregida: la ruta se escribe codificada, así que cada petición ocupa una sola línea. También en los errores inesperados |
+| QA-12 (baja) | Pendiente: la versión instalada de Pillow, 13.0.0, es la más nueva |
 
 ## Cambios en el contrato de la app
 
@@ -48,12 +54,24 @@ El 26 de diciembre de 2026 la app cambió `API_CONTRACT.md`. Como ese documento 
 
 | Regla nueva | Respuesta |
 | --- | --- |
-| Límite de días para agendar: `maxBookingDays`, 90 por defecto. Se edita en Django Admin, en el horario | `TOO_FAR_AHEAD` (422) |
+| Límite de días para agendar: `maxBookingDays`, 90 por defecto. Se edita en Django Admin, en el negocio | `TOO_FAR_AHEAD` (422) |
 | La cita debe empezar en un turno, cada `slotMinutes` desde la apertura. Antes se aceptaba cualquier minuto | `VALIDATION` (422) |
 | Repetir una reserva propia pendiente devuelve la que ya existe | `200`, no `201` |
 | Al editar, las horas libres usan la duración guardada en la cita, salvo que cambie de servicio | — |
 | Las horas de un servicio inactivo solo se dan para mover una cita que ya lo usa (F-06 del QA de la app) | `SERVICE_INACTIVE` (409) |
 | `totalVisits` y `lastVisit` cuentan las citas completadas cuya hora ya llegó. Una completada antes de tiempo se suma al llegar su hora (F-05 del QA de la app) | — |
+| Al editar, el historial dice `Nuevo comentario` y no lleva doble punto después de la hora. Lo ya guardado no cambia | — |
+
+### Varios negocios
+
+Aprobado por Diego el 26 de diciembre de 2026. Ya está en el `API_CONTRACT.md` de la app:
+
+| Regla nueva | Respuesta |
+| --- | --- |
+| `GET /businesses/:code`, pública: nombre, lema, logo y colores | `NOT_FOUND` o `RATE_LIMITED` |
+| `businessCode` obligatorio al registrarse. Se revisa antes que el correo | `VALIDATION` si falta, `NOT_FOUND` si no existe |
+| `business` en la respuesta de iniciar sesión, registrarse y `/auth/permissions` | — |
+| Cada sesión ve solo su negocio, y hay una agenda por negocio | `NOT_FOUND` para lo ajeno |
 
 ## Diferencias con el contrato de la app
 
@@ -69,9 +87,17 @@ No se encontraron contradicciones con `API_CONTRACT.md`. Solo hay un código que
 | Python 3.14 y PostgreSQL 18 | Versiones estables con correcciones activas y un año o más de uso |
 | `compose.yaml` arranca en modo desarrollo; la imagen, en producción | Funciona sin configurar nada, y olvidar una variable en un servidor nunca es inseguro |
 | Límite de intentos en una tabla propia, no en la caché de Django | La caché lee y luego escribe: con varios procesos se escapan intentos. La tabla cuenta de forma atómica |
+| Un negocio agrupa a clientes y administradores, en vez de atar los clientes a un administrador | Si cambia la persona que administra, los clientes y las citas se quedan |
+| El horario está en el negocio, no en una tabla aparte | Ningún negocio puede quedar sin horario, y su fila sirve de turno para la agenda |
+| La migración a varios negocios no se deshace sola | El horario ya no tendría a dónde volver. Para regresar, se restaura la copia de seguridad |
 | Bloqueo de la agenda, además de la restricción | La restricción sola puede terminar en interbloqueos. Ver [ARCHITECTURE.md](ARCHITECTURE.md#la-agenda-y-la-concurrencia) |
 | En la base se guarda el nombre de la imagen, no su URL | Las imágenes siguen funcionando al cambiar de IP o pasar a S3 |
 | Django sirve las imágenes | Funciona igual en desarrollo y en producción, y pasar a S3 no cambia nada más |
+| En Docker el proyecto se llama `tucupoapp-backend`, pero la base y su usuario siguen siendo `mobileia` | Es el nombre de la app. Cambiar `POSTGRES_DB` o `POSTGRES_USER` no renombra una base ya creada: la API dejaría de encontrarla |
+| Si cambia el `name` de `compose.yaml`, hay que copiar los volúmenes | Docker crea unos nuevos y vacíos. Los de `mobileia-backend` se copiaron el 26 de diciembre de 2026 y siguen guardados |
+| `requirements.txt` solo apunta a `requirements/base.txt` | Una sola lista de versiones. Docker exige las verificaciones, así que una lista hecha con `pip freeze` no entra sin que se note |
+| `tzdata` entre las dependencias | Django la pide en Windows, que no trae las zonas horarias. En Docker no cambia nada |
+| El usuario del contenedor tiene carpeta propia | Gunicorn guarda ahí su canal de control; sin ella anotaba un error en cada arranque |
 | Nginx delante de Gunicorn, un tercer contenedor que la especificación no pedía | Es lo que recomienda Gunicorn contra clientes lentos. También en desarrollo, para probar lo mismo que se publica |
 
 ### Donde el contrato no decía qué hacer
@@ -93,6 +119,9 @@ No se encontraron contradicciones con `API_CONTRACT.md`. Solo hay un código que
 
 ### Del negocio
 
+- Una cuenta pertenece a un solo negocio y el correo es único en todo el sistema. Quien vaya a dos negocios necesita dos correos.
+- Un cliente llega a su negocio con un código, que escribe una sola vez. No hay una lista pública de negocios.
+- `createsuperuser` crea a quien administra la plataforma. Para que también entre a la app, se le elige un negocio en Django Admin.
 - Administración no puede agendar citas: el contrato solo da ese permiso a los clientes.
 - En Django Admin las citas son de solo lectura, y no se puede borrar una cuenta o un servicio con citas.
 - Cambiar la contraseña de alguien en Django Admin cierra todas sus sesiones.
@@ -104,6 +133,11 @@ Fuera de este alcance, sin empezar:
 
 - Pagos, notificaciones y recuperación de contraseña. Mientras tanto, la contraseña se cambia en Django Admin.
 - Eliminar la cuenta desde la app. Las tiendas de Apple y Google lo exigen a las apps con registro.
+
+- Vender productos con carrito e inventario. Una tienda hoy solo puede ofrecer servicios que se reservan por hora.
+- Una misma cuenta en varios negocios.
+- Que cada administrador cambie sus colores, su horario y sus preguntas desde la app. Hoy se hace en Django Admin, que ve todos los negocios.
+- Suspender un negocio sin borrar sus datos.
 
 Mejoras recomendadas antes de crecer:
 
