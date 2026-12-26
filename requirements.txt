@@ -1,0 +1,3 @@
+# What the server installs: pip install -r requirements.txt
+# The versions live in requirements/base.txt. To change one, see README.md
+-r requirements/base.txt

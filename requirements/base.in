@@ -6,4 +6,6 @@ django-cors-headers==4.9.0
 gunicorn==27.0.1
 Pillow==13.0.0
 psycopg[binary]==3.3.11
+# Django needs it to install on Windows, which has no time zones of its own.
+tzdata==2026.6
 whitenoise==6.12.0
