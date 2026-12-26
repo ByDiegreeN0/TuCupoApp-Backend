@@ -1,0 +1,26 @@
+$ docker compose -p mobileia-qa run --rm --build test
+ Container mobileia-qa-test-db-1  Started
+============================= test session starts ==============================
+platform linux -- Python 3.14.11, pytest-9.2.0, pluggy-1.7.0
+django: version: 5.2.20, settings: config.settings (from ini)
+rootdir: /app
+configfile: pyproject.toml
+testpaths: tests
+plugins: django-4.14.0, xdist-3.8.0
+created: 8/8 workers
+8 workers [542 items]
+........................................................................ [ 13%]
+........................................................................ [ 26%]
+........................................................................ [ 39%]
+........................................................................ [ 53%]
+........................................................................ [ 66%]
+........................................................................ [ 79%]
+........................................................................ [ 92%]
+......................................                                   [100%]
+============================= 542 passed in 21.87s =============================
+$ ruff check .
+ Container mobileia-qa-test-db-1  Running
+All checks passed!
+$ makemigrations --check
+ Container mobileia-qa-test-db-1  Running
+No changes detected

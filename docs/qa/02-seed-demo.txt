@@ -1,0 +1,12 @@
+seed_demo #1
+Datos de ejemplo listos.
+Clientes: 24. Servicios: 6. Citas nuevas: 2400.
+  admin@demo.co / Admin123
+  cliente@demo.co / Cliente123
+users|25 services|6 faq|8 appts|2400 changes|4694 6
+seed_demo #2
+Datos de ejemplo listos.
+Clientes: 24. Servicios: 6. Citas nuevas: 0.
+  admin@demo.co / Admin123
+  cliente@demo.co / Cliente123
+users|25 services|6 faq|8 appts|2400 changes|4694 6

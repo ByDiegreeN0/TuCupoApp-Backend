@@ -1,0 +1,33 @@
+
+===== Reproducción 1 de 2 =====
+JSON anidado /auth/sign-in 500 {"error":{"code":"UNKNOWN","message":"Error inesperado."}}
+JSON anidado /auth/sign-up 500 {"error":{"code":"UNKNOWN","message":"Error inesperado."}}
+multipart con 1.200 campos 500 {"error":{"code":"UNKNOWN","message":"Error inesperado."}}
+OPTIONS /auth/sign-in 200 {"name":"Sign In","description":"","renders":["application/json"],"parses":["application/json"]}
+OPTIONS /account 401 {"error":{"code":"UNAUTHENTICATED","message":"Falta el token, venció o se cerró la sesión."}}
+URL de 5.000: HTTP/1.1 414 URI Too Long | Content-Type text/html: True | cuerpo: (vacío: el servidor cortó antes de entregarlo)
+cuerpo por partes (chunked), credenciales correctas: HTTP/1.1 422 Unprocessable Content {"error":{"code":"VALIDATION","message":"email: Este campo es requerido. password: Este campo es requerido."}}
+rol CLIENT renombrado: registro 500 {"error":{"code":"UNKNOWN","message":"Error inesperado."}} | GET /clients total 0
+restaurado: 72
+photo desde Django Admin → javascript:alert(1)
+image desde Django Admin → esto no es una url
+foto de 200 KB con sesión vencida: 401 Connection: keep-alive → siguiente petición en la misma conexión: RemoteDisconnected
+(la subida de 13 MB por Caddy se midió aparte: 06-produccion.txt)
+
+===== Reproducción 2 de 2 =====
+JSON anidado /auth/sign-in 500 {"error":{"code":"UNKNOWN","message":"Error inesperado."}}
+JSON anidado /auth/sign-up 500 {"error":{"code":"UNKNOWN","message":"Error inesperado."}}
+multipart con 1.200 campos 500 {"error":{"code":"UNKNOWN","message":"Error inesperado."}}
+OPTIONS /auth/sign-in 200 {"name":"Sign In","description":"","renders":["application/json"],"parses":["application/json"]}
+OPTIONS /account 401 {"error":{"code":"UNAUTHENTICATED","message":"Falta el token, venció o se cerró la sesión."}}
+URL de 5.000: HTTP/1.1 414 URI Too Long | Content-Type text/html: True | cuerpo: (vacío: el servidor cortó antes de entregarlo)
+cuerpo por partes (chunked), credenciales correctas: HTTP/1.1 422 Unprocessable Content {"error":{"code":"VALIDATION","message":"email: Este campo es requerido. password: Este campo es requerido."}}
+rol CLIENT renombrado: registro 500 {"error":{"code":"UNKNOWN","message":"Error inesperado."}} | GET /clients total 0
+restaurado: 72
+photo desde Django Admin → javascript:alert(1)
+image desde Django Admin → esto no es una url
+foto de 200 KB con sesión vencida: 401 Connection: keep-alive → siguiente petición en la misma conexión: RemoteDisconnected
+
+===== Base congelada (docker pause), 2ª vez =====
+[('ReadTimeout', 25.0), ('ReadTimeout', 25.0), ('ReadTimeout', 25.0), ('ReadTimeout', 25.0), ('ReadTimeout', 25.0), ('ReadTimeout', 25.0), ('ReadTimeout', 25.0), ('ReadTimeout', 25.0)]
+done

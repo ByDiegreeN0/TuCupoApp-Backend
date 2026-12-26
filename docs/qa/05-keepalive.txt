@@ -1,0 +1,7 @@
+Estado y cabecera Connection de la 1ª petición, resultado de la 2ª: veces
+POST 404 con 200 KB {(404, 'keep-alive', 'RemoteDisconnected'): 10}
+POST imagen 200 KB sin sesión (cuerpo no leído) {(401, 'keep-alive', 'RemoteDisconnected'): 10}
+POST sin sesión, cuerpo pequeño {(401, 'keep-alive', 200): 10}
+multipart sin boundary {(422, 'keep-alive', 'RemoteDisconnected'): 10}
+GET normal {(200, 'keep-alive', 200): 10}
+POST imagen 200 KB inválida {(422, 'keep-alive', 200): 10}

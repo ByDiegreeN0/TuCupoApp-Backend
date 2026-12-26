@@ -1,0 +1,13 @@
+X04 ganadores {'CANCELED': 12, 'COMPLETED': 8}
+X06 {('PUT', 201): 7, ('DEACTIVATED', 201): 7, ('PUT', 'SERVICE_INACTIVE'): 3, ('DELETED', 'NOT_FOUND'): 3}
+peor caso con 20 simultáneas: 213 ms
+X01 OK (5) ronda 5: {'SCHEDULE_CONFLICT': 19, 201: 1}, peor 175 ms
+X02 OK (5) ronda 5: {'SCHEDULE_CONFLICT': 19, 201: 1}, cruces en la base 0
+X03 OK (5) ronda 5: {200: 9, 201: 1}
+X04 OK (20) ronda 20: [200, 'APPOINTMENT_NOT_PENDING', 'APPOINTMENT_NOT_PENDING'] → COMPLETED
+X05 OK (30) intercambio 10: {'SCHEDULE_CONFLICT': 6}
+X06 OK (20) ronda 20: 200 {"result":"DEACTIVATED"} / 201
+X07 OK (5) ronda 5: {'EMAIL_IN_USE': 9, 201: 1}
+X08 OK (1) 0 cruces; fin = inicio + duración en todas
+X19 OK (1) 3801 peticiones en 20 s: {200: 3233, 201: 80, 'SCHEDULE_CONFLICT': 488}; mediana 101 ms, p95 167 ms, peor 270 ms
+== p6a rc=0

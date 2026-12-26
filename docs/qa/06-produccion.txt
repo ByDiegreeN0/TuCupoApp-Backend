@@ -1,0 +1,87 @@
+--- sin nada (la imagen nace en producción)
+django.core.exceptions.ImproperlyConfigured: SECRET_KEY is required in production.
+--- sin SECRET_KEY
+django.core.exceptions.ImproperlyConfigured: SECRET_KEY is required in production.
+--- contraseña local-only
+django.core.exceptions.ImproperlyConfigured: Set your own POSTGRES_PASSWORD in production.
+--- DEBUG=true
+django.core.exceptions.ImproperlyConfigured: DEBUG cannot be true in production.
+--- PUBLIC_BASE_URL http
+django.core.exceptions.ImproperlyConfigured: PUBLIC_BASE_URL must start with https:// in production.
+--- sin PUBLIC_BASE_URL
+django.core.exceptions.ImproperlyConfigured: PUBLIC_BASE_URL must start with https:// in production.
+--- APP_ENV desconocido
+django.core.exceptions.ImproperlyConfigured: APP_ENV must be development or production.
+--- SIN ALLOWED_HOSTS
+System check identified no issues (0 silenced).
+--- SECRET_KEY de 1 carácter
+System check identified no issues (0 silenced).
+=== imagen
+user=app env=["PATH=/opt/venv/bin:/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin","LANG=C.UTF-8","PYTHON_VERSION=3.14.11","PYTHON_SHA256=700b6544c39dab58dcde2d9358e77a3408995aa1bf9fa6eb51105432fe4e6335","PYTHONDONTWRITEBYTECODE=1","PYTHONUNBUFFERED=1"]
+uid=10001(app) gid=999(app) groups=999(app)
+total 36
+drwxr-xr-x 1 root root 4096 Dec 26 06:48 .
+drwxr-xr-x 1 root root 4096 Dec 26 07:17 ..
+drwxr-xr-x 9 root root 4096 Dec 26 05:34 apps
+drwxr-xr-x 2 root root 4096 Dec 26 05:56 config
+drwxr-xr-x 2 root root 4096 Dec 26 05:56 docker
+-rwxr-xr-x 1 root root  586 Dec 26 05:47 gunicorn.conf.py
+-rwxr-xr-x 1 root root  337 Dec 26 05:34 manage.py
+drwxr-xr-x 2 app  app  4096 Dec 26 05:50 media
+drwxr-xr-x 4 root root 4096 Dec 26 06:48 staticfiles
+touch: cannot touch '/app/x': Permission denied
+ls: cannot access '/app/tests': No such file or directory
+pip 26.3 from /opt/venv/lib/python3.14/site-packages/pip (python 3.14)
+
+=== Con Caddy
+ALLOWED_HOSTS dentro del contenedor: [localhost,127.0.0.1,10.0.2.2]
+HTTP/1.1 200 OK
+Alt-Svc: h3=":443"; ma=2592000
+Content-Length: 16
+Content-Type: application/json
+Cross-Origin-Opener-Policy: same-origin
+Date: Sat, 26 Dec 2026 07:18:03 GMT
+Referrer-Policy: same-origin
+Server: gunicorn
+Strict-Transport-Security: max-age=31536000
+Via: 1.1 Caddy
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+
+{"status": "ok"}
+/v1/docs {"error": {"code": "NOT_FOUND", "message": "No existe."}} 404
+/v1/schema {"error": {"code": "NOT_FOUND", "message": "No existe."}} 404
+/docs {"error": {"code": "NOT_FOUND", "message": "No existe."}} 404
+seed_demo:
+CommandError: Los datos de ejemplo no se cargan en producción.
+Superuser created successfully.
+Superuser created successfully.
+token largo 43
+http → 308 https://localhost/health
+subir imagen: {"url":"https://localhost:8443/media/images/5a3c001bed69df2f1255502c4f3db983.jpg"}
+abrir: 200 image/jpeg
+13 MB por Caddy:  [413 ]
+500 controlado: {"error":{"code":"UNKNOWN","message":"Error inesperado."}} 500
+Host ajeno:  200
+admin login: HTTP/1.1 200 OK
+Set-Cookie: csrftoken=<oculto>; expires=Sat, 25 Dec 2027 07:18:22 GMT; Max-Age=31449600; Path=/; SameSite=Lax; Secure
+Strict-Transport-Security: max-age=31536000
+XFF por Caddy:
+401 401 401 401 401 401 401 401 401 401 429 429 429 
+tras 401 con cuerpo de 200 KB, POST siguientes por Caddy (30 rondas):
+     30 401
+registros:
+0
+0
+
+=== Imágenes pesadas por Caddy
+curl 9 MB por Caddy: {"error":{"code":"VALIDATION","message":"file: No es una imagen JPEG, PNG o WebP válida."}} [422 0.055537s]
+curl 11 MB por Caddy: {"error": {"code": "VALIDATION", "message": "La petici\u00f3n pesa demasiado."}} [422 0.070322s]
+curl 13 MB por Caddy:  [413 0.004038s]
+curl 9 MB por Caddy: {"error":{"code":"VALIDATION","message":"file: No es una imagen JPEG, PNG o WebP válida."}} [422 0.074121s]
+curl 11 MB por Caddy: {"error": {"code": "VALIDATION", "message": "La petici\u00f3n pesa demasiado."}} [422 0.025220s]
+curl 13 MB por Caddy:  [413 0.003938s]
+requests 9 MB por Caddy: 422 '{"error":{"code":"VALIDATION","message":"file: No ' 0.1 s
+requests 11 MB por Caddy: 422 '{"error": {"code": "VALIDATION", "message": "La pe' 0.1 s
+requests 13 MB por Caddy: ConnectionError 0.0 s
+requests 13 MB por Caddy: ConnectionError 0.0 s

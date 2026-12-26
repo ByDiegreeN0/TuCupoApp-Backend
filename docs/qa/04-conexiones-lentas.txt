@@ -1,0 +1,22 @@
+[slow] S26 FALLA 12 conexiones 'cuerpo a medias': /health sin respuesta en 9 de 10 intentos durante 38 s
+[slow] S26 FALLA 14 conexiones 'cuerpo a medias': /health sin respuesta en 2 de 2 intentos durante 9 s
+[slow] S26 FALLA 14 conexiones 'cabeceras a medias': /health sin respuesta en 2 de 2 intentos durante 9 s
+[slow] S26 FALLA 14 conexiones 'imagen lenta con sesión': /health sin respuesta en 2 de 2 intentos durante 9 s
+[slow] S26 OK    14 conexiones 'cuerpo a medias' a través de Caddy: /health sin respuesta en 0 de 18 intentos durante 9 s
+[slow_b] S26 FALLA 24 × 'cuerpo a medias' directo (copia): /health sin respuesta en 19 de 21 intentos en 85 s
+[slow_b] S26 FALLA 40 × 'conexión abierta sin enviar' directo (copia): /health sin respuesta en 2 de 2 intentos en 9 s
+[slow2_8004] S26 FALLA 14 × 'imagen con 200 KB enviados' directo (copia): /health sin respuesta en 3 de 3 intentos en 12 s
+[slow2_8004] S26 FALLA 14 fotos subiendo a 50 KB/s (directo): /health sin respuesta en 4 de 4 intentos
+[slow2_8004] S26 FALLA 14 × 'imagen con 200 KB enviados' directo (copia): /health sin respuesta en 3 de 3 intentos en 12 s
+[slow2_8004] S26 FALLA 14 × 'conexión abierta sin enviar' directo (copia): /health sin respuesta en 3 de 19 intentos en 22 s
+[slow3] S26 FALLA 14 × 'imagen con 200 KB enviados' por Caddy: /health sin respuesta en 2 de 2 intentos en 9 s
+[slow3] S26 FALLA 14 fotos subiendo a 50 KB/s (por Caddy): /health sin respuesta en 3 de 3 intentos
+[slow3] S26 FALLA 14 × 'imagen con 200 KB enviados' por Caddy: /health sin respuesta en 2 de 2 intentos en 9 s
+
+Por Caddy, puerto limpio:
+reposo: (200, 28)
+    02:40:48 imagen con 200 KB enviados 14
+por Caddy: 14 × imagen con 200 KB enviados, 9 s: falló 2/2; al soltar (200, 8)
+8005: 14 subidas de foto a 50 KB/s: /health falló 3/3
+    02:41:15 imagen con 200 KB enviados 14
+por Caddy: 14 × imagen con 200 KB enviados, 9 s: falló 2/2; al soltar (200, 7)
