@@ -15,6 +15,14 @@ from apps.accounts.views import (
     SignOutView,
     SignUpView,
 )
+from apps.appointments.views import (
+    AppointmentsView,
+    AppointmentView,
+    AvailabilityView,
+    BusinessHoursView,
+    CancelAppointmentView,
+    CompleteAppointmentView,
+)
 from apps.common.views import health, not_found
 from apps.images.references import FILE_NAME
 from apps.images.views import ImagesView, serve_image
@@ -27,6 +35,12 @@ api_urlpatterns = [
     path("auth/sign-out", SignOutView.as_view()),
     path("services", ServicesView.as_view()),
     path("services/<str:id>", ServiceView.as_view()),
+    path("appointments", AppointmentsView.as_view()),
+    path("appointments/<str:id>", AppointmentView.as_view()),
+    path("appointments/<str:id>/complete", CompleteAppointmentView.as_view()),
+    path("appointments/<str:id>/cancel", CancelAppointmentView.as_view()),
+    path("business-hours", BusinessHoursView.as_view()),
+    path("availability", AvailabilityView.as_view()),
     path("clients", ClientsView.as_view()),
     path("clients/<str:id>", ClientView.as_view()),
     path("account", AccountView.as_view()),
